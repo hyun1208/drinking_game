@@ -295,6 +295,12 @@ void main() {
     );
     addTearDown(container.dispose);
 
+    // Riverpod does not guarantee a StreamProvider stays subscribed across
+    // an async gap unless something is listening to it; container.listen
+    // keeps it alive so the .future read below actually resolves.
+    final subscription = container.listen(authStateChangesProvider, (_, __) {});
+    addTearDown(subscription.close);
+
     final user = await container.read(authStateChangesProvider.future);
 
     expect(user?.uid, 'uid-1');
@@ -661,6 +667,11 @@ void main() {
     );
     addTearDown(container.dispose);
 
+    // Keep the StreamProvider alive across the async gap (see note in
+    // Task 4's test) so the .future read below actually resolves.
+    final subscription = container.listen(currentUserProfileProvider, (_, __) {});
+    addTearDown(subscription.close);
+
     final profile = await container.read(currentUserProfileProvider.future);
 
     expect(profile, isNull);
@@ -683,6 +694,9 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+
+    final subscription = container.listen(currentUserProfileProvider, (_, __) {});
+    addTearDown(subscription.close);
 
     final profile = await container.read(currentUserProfileProvider.future);
 
