@@ -58,7 +58,12 @@ class ProfileScreen extends ConsumerWidget {
                   child: const Text('닉네임 변경'),
                 ),
                 ElevatedButton(
-                  onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                  onPressed: () async {
+                    await ref.read(authRepositoryProvider).signOut();
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
                   child: const Text('로그아웃'),
                 ),
               ],

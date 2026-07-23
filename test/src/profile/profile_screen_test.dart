@@ -69,4 +69,52 @@ void main() {
 
     expect(mockFirebaseAuth.currentUser, isNull);
   });
+
+  testWidgets('signing out pops back to the underlying route', (tester) async {
+    final mockUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-1').set({
+      'nickname': 'Tester',
+      'googleDisplayName': 'Tester',
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                    );
+                  },
+                  child: const Text('base route'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('base route'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+
+    await tester.tap(find.text('로그아웃'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.text('base route'), findsOneWidget);
+  });
 }
