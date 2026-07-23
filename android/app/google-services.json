@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "239914960843",
+    "project_id": "hyundata-drinking-game",
+    "storage_bucket": "hyundata-drinking-game.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:239914960843:android:bb2c826d9b5496e62ad84e",
+        "android_client_info": {
+          "package_name": "com.hyundata.drinking_game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCXoARdPs4mdOWNxPZb2jbQV-OpF-IQUTU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
