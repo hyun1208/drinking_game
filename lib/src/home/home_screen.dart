@@ -17,7 +17,8 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('술게임'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person),
+            icon: const Icon(Icons.account_circle_rounded, size: 28),
+            tooltip: '프로필',
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProfileScreen()),
