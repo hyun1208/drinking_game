@@ -46,18 +46,50 @@ class _EnsureProfile extends ConsumerStatefulWidget {
 }
 
 class _EnsureProfileState extends ConsumerState<_EnsureProfile> {
+  Object? _error;
+
   @override
   void initState() {
     super.initState();
-    ref.read(profileRepositoryProvider).createProfileIfNotExists(
-          uid: widget.uid,
-          googleDisplayName: widget.googleDisplayName,
-          photoUrl: widget.photoUrl,
-        );
+    _createProfile();
+  }
+
+  Future<void> _createProfile() async {
+    if (mounted) {
+      setState(() => _error = null);
+    }
+    try {
+      await ref.read(profileRepositoryProvider).createProfileIfNotExists(
+            uid: widget.uid,
+            googleDisplayName: widget.googleDisplayName,
+            photoUrl: widget.photoUrl,
+          );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_error != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('프로필 생성 실패: $_error'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _createProfile,
+                child: const Text('다시 시도'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return const HomeScreen();
   }
 }

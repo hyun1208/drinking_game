@@ -1,11 +1,33 @@
 import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
+import 'package:drinking_game/src/profile/profile_repository.dart';
+import 'package:drinking_game/src/profile/user_profile.dart';
 import 'package:drinking_game/src/widgets/auth_gate.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _ThrowingProfileRepository implements ProfileRepository {
+  int createAttempts = 0;
+
+  @override
+  Future<void> createProfileIfNotExists({
+    required String uid,
+    required String googleDisplayName,
+    String? photoUrl,
+  }) async {
+    createAttempts++;
+    throw Exception('profile create failed');
+  }
+
+  @override
+  Stream<UserProfile?> watchProfile(String uid) => Stream.value(null);
+
+  @override
+  Future<void> updateNickname({required String uid, required String nickname}) async {}
+}
 
 void main() {
   testWidgets('shows LoginScreen when signed out', (tester) async {
@@ -46,5 +68,33 @@ void main() {
     final snapshot = await firestore.collection('users').doc('uid-1').get();
     expect(snapshot.exists, isTrue);
     expect(snapshot.get('nickname'), 'Tester');
+  });
+
+  testWidgets('shows an error with retry when profile creation fails', (tester) async {
+    final mockUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final throwingRepository = _ThrowingProfileRepository();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          profileRepositoryProvider.overrideWithValue(throwingRepository),
+        ],
+        child: const MaterialApp(home: AuthGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('프로필 생성'), findsOneWidget);
+    expect(find.text('다시 시도'), findsOneWidget);
+    expect(find.text('환영합니다'), findsNothing);
+    expect(throwingRepository.createAttempts, 1);
+
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+
+    expect(throwingRepository.createAttempts, 2);
+    expect(find.textContaining('프로필 생성'), findsOneWidget);
   });
 }
