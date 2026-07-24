@@ -42,13 +42,14 @@ class RoomRepository {
     throw StateError('방 코드 생성에 실패했습니다. 다시 시도해주세요.');
   }
 
-  Future<String> createRoom({required String hostUid, required String hostNickname}) async {
+  Future<String> createRoom({required String hostUid, required String hostNickname, String? roomName}) async {
     final code = await _generateUniqueCode();
     final roomRef = _rooms.doc(code);
     final batch = _firestore.batch();
     batch.set(roomRef, {
       'hostUid': hostUid,
       'code': code,
+      'roomName': roomName ?? '새로운 방',
       'status': RoomStatus.waiting.name,
       'selectedGameType': 'cardDraw',
       'gameSelectorUid': hostUid,
@@ -56,6 +57,7 @@ class RoomRepository {
       'lastActivityAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+      'password': null,
     });
     batch.set(roomRef.collection('participants').doc(hostUid), {
       'nickname': hostNickname,

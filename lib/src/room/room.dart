@@ -6,6 +6,7 @@ class Room {
   const Room({
     required this.code,
     required this.hostUid,
+    required this.roomName,
     required this.status,
     required this.selectedGameType,
     required this.gameSelectorUid,
@@ -13,10 +14,12 @@ class Room {
     required this.lastActivityAt,
     required this.totalRounds,
     required this.pickTimeLimitSec,
+    required this.hasPassword,
   });
 
   final String code;
   final String hostUid;
+  final String roomName;
   final RoomStatus status;
   final String selectedGameType;
   final String gameSelectorUid;
@@ -24,14 +27,17 @@ class Room {
   final DateTime lastActivityAt;
   final int totalRounds;
   final int pickTimeLimitSec;
+  final bool hasPassword;
 
   bool isHost(String uid) => hostUid == uid;
 
   factory Room.fromMap(String code, Map<String, dynamic> map) {
     final roundSettings = map['roundSettings'] as Map<String, dynamic>;
+    final password = map['password'] as String?;
     return Room(
       code: code,
       hostUid: map['hostUid'] as String,
+      roomName: map['roomName'] as String,
       status: RoomStatus.values.byName(map['status'] as String),
       selectedGameType: map['selectedGameType'] as String,
       gameSelectorUid: map['gameSelectorUid'] as String,
@@ -39,6 +45,7 @@ class Room {
       lastActivityAt: (map['lastActivityAt'] as Timestamp).toDate(),
       totalRounds: roundSettings['totalRounds'] as int,
       pickTimeLimitSec: roundSettings['pickTimeLimitSec'] as int,
+      hasPassword: password != null && password.isNotEmpty,
     );
   }
 }

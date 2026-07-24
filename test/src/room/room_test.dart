@@ -10,6 +10,7 @@ void main() {
       final map = {
         'hostUid': 'uid-host',
         'code': '123456',
+        'roomName': '금요일 파티',
         'status': 'waiting',
         'selectedGameType': 'cardDraw',
         'gameSelectorUid': 'uid-host',
@@ -17,12 +18,14 @@ void main() {
         'lastActivityAt': Timestamp.fromDate(lastActivityAt),
         'expiresAt': Timestamp.fromDate(lastActivityAt),
         'roundSettings': {'totalRounds': 3, 'pickTimeLimitSec': 20},
+        'password': null,
       };
 
       final room = Room.fromMap('123456', map);
 
       expect(room.code, '123456');
       expect(room.hostUid, 'uid-host');
+      expect(room.roomName, '금요일 파티');
       expect(room.status, RoomStatus.waiting);
       expect(room.selectedGameType, 'cardDraw');
       expect(room.gameSelectorUid, 'uid-host');
@@ -30,12 +33,32 @@ void main() {
       expect(room.lastActivityAt, lastActivityAt);
       expect(room.totalRounds, 3);
       expect(room.pickTimeLimitSec, 20);
+      expect(room.hasPassword, isFalse);
+    });
+
+    test('hasPassword is true when a non-empty password is stored', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': '1234',
+      });
+
+      expect(room.hasPassword, isTrue);
     });
 
     test('isHost returns true only for the hostUid', () {
       final room = Room.fromMap('123456', {
         'hostUid': 'uid-host',
         'code': '123456',
+        'roomName': '금요일 파티',
         'status': 'playing',
         'selectedGameType': 'cardDraw',
         'gameSelectorUid': 'uid-host',
@@ -43,6 +66,7 @@ void main() {
         'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
         'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
         'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
       });
 
       expect(room.isHost('uid-host'), isTrue);
