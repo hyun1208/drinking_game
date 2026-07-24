@@ -1,0 +1,57 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:drinking_game/src/room/room.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Room', () {
+    test('fromMap parses a Firestore document map into a Room', () {
+      final createdAt = DateTime(2026, 1, 1, 12);
+      final lastActivityAt = DateTime(2026, 1, 1, 12, 30);
+      final map = {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(createdAt),
+        'lastActivityAt': Timestamp.fromDate(lastActivityAt),
+        'expiresAt': Timestamp.fromDate(lastActivityAt),
+        'roundSettings': {'totalRounds': 3, 'pickTimeLimitSec': 20},
+      };
+
+      final room = Room.fromMap('123456', map);
+
+      expect(room.code, '123456');
+      expect(room.hostUid, 'uid-host');
+      expect(room.status, RoomStatus.waiting);
+      expect(room.selectedGameType, 'cardDraw');
+      expect(room.gameSelectorUid, 'uid-host');
+      expect(room.createdAt, createdAt);
+      expect(room.lastActivityAt, lastActivityAt);
+      expect(room.totalRounds, 3);
+      expect(room.pickTimeLimitSec, 20);
+    });
+
+    test('isHost returns true only for the hostUid', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'status': 'playing',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+      });
+
+      expect(room.isHost('uid-host'), isTrue);
+      expect(room.isHost('uid-other'), isFalse);
+    });
+
+    test('status parses playing and ended values', () {
+      expect(RoomStatus.values.byName('playing'), RoomStatus.playing);
+      expect(RoomStatus.values.byName('ended'), RoomStatus.ended);
+    });
+  });
+}
