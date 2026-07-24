@@ -1,0 +1,104 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'participant.dart';
+import 'room.dart';
+
+class RoomNotFoundException implements Exception {
+  RoomNotFoundException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => '방을 찾을 수 없습니다: $code';
+}
+
+class RoomNotJoinableException implements Exception {
+  RoomNotJoinableException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => '참가할 수 없는 방입니다: $code';
+}
+
+class RoomRepository {
+  RoomRepository({required FirebaseFirestore firestore}) : _firestore = firestore;
+
+  final FirebaseFirestore _firestore;
+  final Random _random = Random();
+
+  CollectionReference<Map<String, dynamic>> get _rooms => _firestore.collection('rooms');
+
+  String _generateCode() => (_random.nextInt(900000) + 100000).toString();
+
+  Future<String> _generateUniqueCode() async {
+    for (var attempt = 0; attempt < 5; attempt++) {
+      final code = _generateCode();
+      final snapshot = await _rooms.doc(code).get();
+      if (!snapshot.exists) return code;
+    }
+    throw StateError('방 코드 생성에 실패했습니다. 다시 시도해주세요.');
+  }
+
+  Future<String> createRoom({required String hostUid, required String hostNickname}) async {
+    final code = await _generateUniqueCode();
+    final roomRef = _rooms.doc(code);
+    final batch = _firestore.batch();
+    batch.set(roomRef, {
+      'hostUid': hostUid,
+      'code': code,
+      'status': RoomStatus.waiting.name,
+      'selectedGameType': 'cardDraw',
+      'gameSelectorUid': hostUid,
+      'createdAt': FieldValue.serverTimestamp(),
+      'lastActivityAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
+      'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+    });
+    batch.set(roomRef.collection('participants').doc(hostUid), {
+      'nickname': hostNickname,
+      'joinedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+    return code;
+  }
+
+  Future<void> joinRoom({
+    required String code,
+    required String uid,
+    required String nickname,
+  }) async {
+    final roomRef = _rooms.doc(code);
+    final snapshot = await roomRef.get();
+    if (!snapshot.exists) {
+      throw RoomNotFoundException(code);
+    }
+    if (snapshot.get('status') != RoomStatus.waiting.name) {
+      throw RoomNotJoinableException(code);
+    }
+
+    final batch = _firestore.batch();
+    batch.set(roomRef.collection('participants').doc(uid), {
+      'nickname': nickname,
+      'joinedAt': FieldValue.serverTimestamp(),
+    });
+    _touchActivity(batch, roomRef);
+    await batch.commit();
+  }
+
+  void _touchActivity(WriteBatch batch, DocumentReference<Map<String, dynamic>> roomRef) {
+    batch.update(roomRef, {
+      'lastActivityAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
+    });
+  }
+
+  Stream<Room?> watchRoom(String code) {
+    return _rooms.doc(code).snapshots().map((snapshot) {
+      if (!snapshot.exists) return null;
+      return Room.fromMap(code, snapshot.data()!);
+    });
+  }
+}
