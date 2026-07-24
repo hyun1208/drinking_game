@@ -2112,7 +2112,7 @@ git commit -m "feat: wire room creation and joining into HomeScreen"
 
 **Files:** 없음 (검증 전용)
 
-- [ ] **Step 1: 정적 분석 & 전체 테스트**
+- [x] **Step 1: 정적 분석 & 전체 테스트**
 
 ```bash
 flutter analyze
@@ -2121,7 +2121,7 @@ flutter test
 
 Expected: 에러 없음, 모든 테스트 PASS
 
-- [ ] **Step 2: Firestore 보안 규칙 배포**
+- [x] **Step 2: Firestore 보안 규칙 배포**
 
 ```bash
 firebase deploy --only firestore:rules
@@ -2129,7 +2129,7 @@ firebase deploy --only firestore:rules
 
 Task 3에서 수정한 `firestore.rules`가 실제 프로젝트에 배포되었는지 Firebase 콘솔 → Firestore Database → 규칙 탭에서 확인한다.
 
-- [ ] **Step 3: Firestore TTL 정책 설정**
+- [x] **Step 3: Firestore TTL 정책 설정**
 
 Firebase 콘솔(또는 Google Cloud 콘솔) → Firestore Database → TTL 탭 → `rooms` 컬렉션에 `expiresAt` 필드를 TTL 대상으로 추가한다. (TTL 삭제는 즉시 일어나지 않으므로 이번 검증에서는 정책이 등록되었는지만 확인하고, 실제 삭제까지 기다릴 필요는 없다.)
 
@@ -2151,13 +2151,13 @@ flutter run -d chrome
 
 호스트 화면에서 참가자에게 "게임 선택권 위임" 아이콘 클릭 → "게임 선택자" 배지가 이동하는지 확인. "강퇴" 아이콘 클릭 → 참가자 쪽 화면이 자동으로 홈으로 돌아가는지 확인.
 
-- [ ] **Step 8: 게임 시작/종료/방 닫기 확인**
+- [ ] **Step 8: 게임 시작/종료/방 삭제 확인**
 
-호스트가 "게임 시작" 클릭 → 양쪽 화면 모두 "게임이 진행 중입니다" placeholder로 바뀌는지 확인. 호스트가 "게임 종료" 클릭 → 양쪽 모두 대기실로 돌아가는지 확인. 호스트가 "방 닫기" 클릭 → 모든 참가자 화면이 자동으로 홈으로 돌아가는지 확인.
+호스트가 "게임 시작" 클릭 → 양쪽 화면 모두 "게임이 진행 중입니다" placeholder로 바뀌는지 확인. 호스트가 "게임 종료" 클릭 → 양쪽 모두 대기실로 돌아가는지 확인. 호스트가 "방 삭제" 클릭 → 확인창이 뜨고, 확인하면 모든 참가자 화면이 자동으로 홈으로 돌아가는지 확인 (`방 닫기`는 이후 즉시 삭제 방식인 "방 삭제"로 변경됨 — Firestore 문서 자체가 삭제되고 TTL 대기 없음).
 
 - [ ] **Step 9: 재참가 불가 확인**
 
-닫힌 방의 코드로 다시 "참가하기"를 시도 → "참가할 수 없는 방입니다" 오류가 표시되는지 확인.
+삭제된 방의 코드로 다시 "참가하기"를 시도 → "방을 찾을 수 없습니다" 오류가 표시되는지 확인 (문서가 즉시 삭제되므로 `RoomNotFoundException`이 뜬다 — 이전에는 "참가할 수 없는 방입니다"였으나 삭제 방식으로 바뀌며 메시지도 바뀜).
 
 ---
 
