@@ -51,10 +51,13 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
         );
       }
     } on RoomNotFoundException catch (e) {
+      debugPrint('JoinRoomScreen joinRoom error: $e');
       setState(() => _errorMessage = e.toString());
     } on RoomNotJoinableException catch (e) {
+      debugPrint('JoinRoomScreen joinRoom error: $e');
       setState(() => _errorMessage = e.toString());
     } on RoomPasswordIncorrectException catch (e) {
+      debugPrint('JoinRoomScreen joinRoom error: $e');
       setState(() => _errorMessage = e.toString());
     } finally {
       if (mounted) {

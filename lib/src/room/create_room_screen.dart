@@ -55,6 +55,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         );
       }
     } catch (e) {
+      debugPrint('CreateRoomScreen createRoom error: $e');
       setState(() => _errorMessage = e.toString());
     } finally {
       if (mounted) {

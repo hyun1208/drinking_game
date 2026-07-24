@@ -265,5 +265,27 @@ void main() {
       final room = await repository.watchRoom(code).first;
       expect(room?.gameSelectorUid, 'uid-guest');
     });
+
+    test('deleteRoom removes the room document and all participant documents', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      await repository.deleteRoom(code: code);
+
+      final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.exists, isFalse);
+      final participants = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .get();
+      expect(participants.docs, isEmpty);
+    });
   });
 }

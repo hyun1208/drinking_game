@@ -22,28 +22,58 @@ class RoomLobbyScreen extends ConsumerWidget {
     });
 
     ref.listen(roomProvider(code), (previous, next) {
-      if (next.value?.status == RoomStatus.ended) {
+      if (next is AsyncData<Room?> &&
+          (next.value == null || next.value?.status == RoomStatus.ended)) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(title: Text(roomAsync.value?.roomName ?? '방 코드: $code')),
-      body: roomAsync.when(
-        data: (room) {
-          if (room == null) {
-            return const Center(child: Text('방이 종료되었습니다.'));
-          }
-          if (room.status == RoomStatus.playing) {
-            return _PlayingPlaceholder(code: code, isHost: room.isHost(myUid));
-          }
-          return _WaitingLobby(code: code, room: room, myUid: myUid);
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('오류: $error')),
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(roomAsync.value?.roomName ?? '방 코드: $code'),
+        ),
+        body: roomAsync.when(
+          data: (room) {
+            if (room == null) {
+              return const Center(child: Text('방이 삭제되었습니다.'));
+            }
+            if (room.status == RoomStatus.playing) {
+              return _PlayingPlaceholder(code: code, isHost: room.isHost(myUid));
+            }
+            return _WaitingLobby(code: code, room: room, myUid: myUid);
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) {
+            debugPrint('RoomLobbyScreen room stream error: $error');
+            return Center(child: Text('오류: $error'));
+          },
+        ),
       ),
     );
   }
+}
+
+Future<bool> _confirm(BuildContext context, String message) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('취소'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('확인'),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
 }
 
 class _WaitingLobby extends ConsumerWidget {
@@ -106,7 +136,10 @@ class _WaitingLobby extends ConsumerWidget {
               ],
             ),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stack) => Center(child: Text('오류: $error')),
+            error: (error, stack) {
+              debugPrint('RoomLobbyScreen participants stream error: $error');
+              return Center(child: Text('오류: $error'));
+            },
           ),
         ),
         Padding(
@@ -116,10 +149,13 @@ class _WaitingLobby extends ConsumerWidget {
             children: [
               OutlinedButton(
                 onPressed: () async {
+                  final confirmed = await _confirm(
+                    context,
+                    isHost ? '정말 이 방을 삭제하시겠어요? 되돌릴 수 없습니다.' : '정말 나가시겠어요?',
+                  );
+                  if (!confirmed) return;
                   if (isHost) {
-                    await ref
-                        .read(roomRepositoryProvider)
-                        .updateStatus(code: code, status: RoomStatus.ended);
+                    await ref.read(roomRepositoryProvider).deleteRoom(code: code);
                   } else {
                     await ref
                         .read(roomRepositoryProvider)
@@ -129,7 +165,7 @@ class _WaitingLobby extends ConsumerWidget {
                     Navigator.of(context).popUntil((route) => route.isFirst);
                   }
                 },
-                child: Text(isHost ? '방 닫기' : '나가기'),
+                child: Text(isHost ? '방 삭제' : '나가기'),
               ),
               if (isHost)
                 ElevatedButton(

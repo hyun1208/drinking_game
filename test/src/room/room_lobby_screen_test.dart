@@ -119,7 +119,8 @@ void main() {
     expect(find.text('홈'), findsOneWidget);
   });
 
-  testWidgets('ending the room (방 닫기) pops everyone back', (tester) async {
+  testWidgets('deleting the room (방 삭제) asks for confirmation, then deletes and pops everyone back',
+      (tester) async {
     final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
     final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
     final firestore = FakeFirebaseFirestore();
@@ -132,10 +133,84 @@ void main() {
 
     await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
 
-    await tester.tap(find.text('방 닫기'));
+    await tester.tap(find.text('방 삭제'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('정말 이 방을 삭제하시겠어요? 되돌릴 수 없습니다.'), findsOneWidget);
+    expect(find.byType(RoomLobbyScreen), findsOneWidget);
+
+    await tester.tap(find.text('확인'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RoomLobbyScreen), findsNothing);
     expect(find.text('홈'), findsOneWidget);
+    final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+    expect(roomSnapshot.exists, isFalse);
+  });
+
+  testWidgets('cancelling the 방 삭제 confirmation keeps the room', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    await tester.tap(find.text('방 삭제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoomLobbyScreen), findsOneWidget);
+    final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+    expect(roomSnapshot.exists, isTrue);
+  });
+
+  testWidgets('leaving (나가기) asks for confirmation before removing the participant', (tester) async {
+    final mockUser = MockUser(uid: 'uid-guest', displayName: 'Guest');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('정말 나가시겠어요?'), findsOneWidget);
+    expect(find.byType(RoomLobbyScreen), findsOneWidget);
+
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoomLobbyScreen), findsNothing);
+    expect(find.text('홈'), findsOneWidget);
+  });
+
+  testWidgets('the lobby AppBar has no back button', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byTooltip('Back'), findsNothing);
   });
 }

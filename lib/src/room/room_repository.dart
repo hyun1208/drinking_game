@@ -158,4 +158,15 @@ class RoomRepository {
     _touchActivity(batch, roomRef);
     await batch.commit();
   }
+
+  Future<void> deleteRoom({required String code}) async {
+    final roomRef = _rooms.doc(code);
+    final participants = await roomRef.collection('participants').get();
+    final batch = _firestore.batch();
+    for (final participant in participants.docs) {
+      batch.delete(participant.reference);
+    }
+    batch.delete(roomRef);
+    await batch.commit();
+  }
 }
