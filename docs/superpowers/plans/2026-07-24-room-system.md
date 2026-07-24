@@ -1113,7 +1113,7 @@ void main() {
     await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
 
     expect(find.text('금요일 파티'), findsOneWidget);
-    expect(find.textContaining('방장'), findsOneWidget);
+    expect(find.text('방장 · 게임 선택자'), findsOneWidget);
     expect(find.text('게임 시작'), findsOneWidget);
   });
 
@@ -1157,8 +1157,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('게임 선택자'), findsOneWidget);
-    final room = await repository.watchRoom(code).first;
-    expect(room?.gameSelectorUid, 'uid-guest');
+    final snapshot = await firestore.collection('rooms').doc(code).get();
+    expect(snapshot.get('gameSelectorUid'), 'uid-guest');
   });
 
   testWidgets('non-host who gets kicked is popped back to the previous screen', (tester) async {
