@@ -1571,6 +1571,15 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch (rather than only read-on-demand) so these StreamProviders are
+    // subscribed as soon as this screen is built. Without this, the first
+    // `ref.read` inside `_create()` would race the underlying auth/profile
+    // streams: on the very first subscription the value is still
+    // `AsyncLoading` (null) until a microtask/frame lets it resolve, causing
+    // the create action to bail out with no uid/nickname available.
+    ref.watch(authStateChangesProvider);
+    ref.watch(currentUserProfileProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('방 만들기')),
       body: Center(
@@ -1846,6 +1855,15 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch (rather than only read-on-demand) so these StreamProviders are
+    // subscribed as soon as this screen is built. Without this, the first
+    // `ref.read` inside `_join()` would race the underlying auth/profile
+    // streams: on the very first subscription the value is still
+    // `AsyncLoading` (null) until a microtask/frame lets it resolve, causing
+    // the join action to bail out with no uid/nickname available.
+    ref.watch(authStateChangesProvider);
+    ref.watch(currentUserProfileProvider);
+
     return Scaffold(
       appBar: AppBar(title: const Text('방 참가')),
       body: Center(
