@@ -1359,7 +1359,7 @@ git commit -m "feat: wire AuthGate, HomeScreen and app entry point"
 
 **Files:** 없음 (검증 전용)
 
-- [ ] **Step 1: 정적 분석**
+- [x] **Step 1: 정적 분석**
 
 ```bash
 flutter analyze
@@ -1367,7 +1367,7 @@ flutter analyze
 
 Expected: 에러 없음
 
-- [ ] **Step 2: 전체 테스트 재확인**
+- [x] **Step 2: 전체 테스트 재확인**
 
 ```bash
 flutter test
@@ -1375,25 +1375,25 @@ flutter test
 
 Expected: 모든 테스트 PASS
 
-- [ ] **Step 3: 웹으로 실행**
+- [x] **Step 3: 웹으로 실행**
 
 ```bash
 flutter run -d chrome
 ```
 
-- [ ] **Step 4: 로그인 흐름 확인**
+- [x] **Step 4: 로그인 흐름 확인**
 
 "Google로 로그인" 버튼 클릭 → 실제 구글 계정 선택 팝업이 뜨는지 확인 → 로그인 후 홈 화면에 "환영합니다, {닉네임}님"이 표시되는지 확인
 
-- [ ] **Step 5: 닉네임 변경 확인**
+- [x] **Step 5: 닉네임 변경 확인**
 
 프로필 화면(우측 상단 아이콘) → "닉네임 변경" → 새 닉네임 입력 후 저장 → 홈 화면으로 돌아가서 변경된 닉네임이 반영되는지 확인. Firebase 콘솔의 Firestore Database에서 `users/{uid}` 문서의 `nickname` 필드가 실제로 바뀌었는지 확인
 
-- [ ] **Step 6: 로그아웃 확인**
+- [x] **Step 6: 로그아웃 확인**
 
 "로그아웃" 버튼 클릭 → 로그인 화면으로 돌아가는지 확인
 
-- [ ] **Step 7: 재로그인 시 프로필 유지 확인**
+- [x] **Step 7: 재로그인 시 프로필 유지 확인**
 
 같은 구글 계정으로 다시 로그인 → 방금 변경한 닉네임이 그대로 유지되는지 확인 (기본값으로 덮어써지지 않아야 함)
 
