@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/profile_providers.dart';
 import '../profile/profile_screen.dart';
+import '../room/create_room_screen.dart';
+import '../room/join_room_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -28,7 +30,30 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: Center(
-        child: Text('환영합니다, $nickname님'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('환영합니다, $nickname님'),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CreateRoomScreen()),
+                );
+              },
+              child: const Text('방 만들기'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const JoinRoomScreen()),
+                );
+              },
+              child: const Text('참가하기'),
+            ),
+          ],
+        ),
       ),
     );
   }
