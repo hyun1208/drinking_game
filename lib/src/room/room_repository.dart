@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'participant.dart';
 import 'room.dart';
 
 class RoomNotFoundException implements Exception {
@@ -21,6 +20,15 @@ class RoomNotJoinableException implements Exception {
 
   @override
   String toString() => '참가할 수 없는 방입니다: $code';
+}
+
+class RoomPasswordIncorrectException implements Exception {
+  RoomPasswordIncorrectException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => '비밀번호가 올바르지 않습니다: $code';
 }
 
 class RoomRepository {
@@ -42,14 +50,19 @@ class RoomRepository {
     throw StateError('방 코드 생성에 실패했습니다. 다시 시도해주세요.');
   }
 
-  Future<String> createRoom({required String hostUid, required String hostNickname, String? roomName}) async {
+  Future<String> createRoom({
+    required String hostUid,
+    required String hostNickname,
+    required String roomName,
+    String? password,
+  }) async {
     final code = await _generateUniqueCode();
     final roomRef = _rooms.doc(code);
     final batch = _firestore.batch();
     batch.set(roomRef, {
       'hostUid': hostUid,
       'code': code,
-      'roomName': roomName ?? '새로운 방',
+      'roomName': roomName,
       'status': RoomStatus.waiting.name,
       'selectedGameType': 'cardDraw',
       'gameSelectorUid': hostUid,
@@ -57,7 +70,7 @@ class RoomRepository {
       'lastActivityAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
-      'password': null,
+      'password': password,
     });
     batch.set(roomRef.collection('participants').doc(hostUid), {
       'nickname': hostNickname,
@@ -71,6 +84,7 @@ class RoomRepository {
     required String code,
     required String uid,
     required String nickname,
+    String? password,
   }) async {
     final roomRef = _rooms.doc(code);
     final snapshot = await roomRef.get();
@@ -79,6 +93,10 @@ class RoomRepository {
     }
     if (snapshot.get('status') != RoomStatus.waiting.name) {
       throw RoomNotJoinableException(code);
+    }
+    final storedPassword = snapshot.get('password') as String?;
+    if (storedPassword != null && storedPassword.isNotEmpty && storedPassword != password) {
+      throw RoomPasswordIncorrectException(code);
     }
 
     final batch = _firestore.batch();

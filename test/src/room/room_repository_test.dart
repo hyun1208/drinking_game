@@ -10,15 +10,21 @@ void main() {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
 
-      final code = await repository.createRoom(hostUid: 'uid-host', hostNickname: '방장');
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
 
       expect(code.length, 6);
       final roomSnapshot = await firestore.collection('rooms').doc(code).get();
       expect(roomSnapshot.exists, isTrue);
       expect(roomSnapshot.get('hostUid'), 'uid-host');
+      expect(roomSnapshot.get('roomName'), '금요일 파티');
       expect(roomSnapshot.get('status'), 'waiting');
       expect(roomSnapshot.get('gameSelectorUid'), 'uid-host');
       expect(roomSnapshot.get('selectedGameType'), 'cardDraw');
+      expect(roomSnapshot.get('password'), isNull);
       final expiresAt = (roomSnapshot.get('expiresAt') as Timestamp).toDate();
       expect(expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 55))), isTrue);
       expect(expiresAt.isBefore(DateTime.now().add(const Duration(hours: 1, minutes: 5))), isTrue);
@@ -33,20 +39,47 @@ void main() {
       expect(hostParticipant.get('nickname'), '방장');
     });
 
+    test('createRoom stores the given password', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+        password: '1234',
+      );
+
+      final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('password'), '1234');
+    });
+
     test('createRoom generates a distinct code for each room', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
 
-      final code1 = await repository.createRoom(hostUid: 'uid-host-1', hostNickname: '방장1');
-      final code2 = await repository.createRoom(hostUid: 'uid-host-2', hostNickname: '방장2');
+      final code1 = await repository.createRoom(
+        hostUid: 'uid-host-1',
+        hostNickname: '방장1',
+        roomName: '방1',
+      );
+      final code2 = await repository.createRoom(
+        hostUid: 'uid-host-2',
+        hostNickname: '방장2',
+        roomName: '방2',
+      );
 
       expect(code1, isNot(code2));
     });
 
-    test('joinRoom adds a participant to a waiting room and touches activity', () async {
+    test('joinRoom adds a participant to a waiting room without a password', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
-      final code = await repository.createRoom(hostUid: 'uid-host', hostNickname: '방장');
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
 
       await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
 
@@ -62,6 +95,47 @@ void main() {
       expect(roomSnapshot.get('lastActivityAt'), isNotNull);
     });
 
+    test('joinRoom succeeds with the correct password', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+        password: '1234',
+      );
+
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자', password: '1234');
+
+      final participant = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest')
+          .get();
+      expect(participant.exists, isTrue);
+    });
+
+    test('joinRoom throws RoomPasswordIncorrectException for a wrong or missing password', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+        password: '1234',
+      );
+
+      expect(
+        repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자', password: '0000'),
+        throwsA(isA<RoomPasswordIncorrectException>()),
+      );
+      expect(
+        repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자'),
+        throwsA(isA<RoomPasswordIncorrectException>()),
+      );
+    });
+
     test('joinRoom throws RoomNotFoundException for an unknown code', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
@@ -75,7 +149,11 @@ void main() {
     test('joinRoom throws RoomNotJoinableException when the room is not waiting', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
-      final code = await repository.createRoom(hostUid: 'uid-host', hostNickname: '방장');
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
       await firestore.collection('rooms').doc(code).update({'status': 'playing'});
 
       expect(
@@ -91,9 +169,14 @@ void main() {
       final missing = await repository.watchRoom('000000').first;
       expect(missing, isNull);
 
-      final code = await repository.createRoom(hostUid: 'uid-host', hostNickname: '방장');
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
       final room = await repository.watchRoom(code).first;
       expect(room?.hostUid, 'uid-host');
+      expect(room?.roomName, '금요일 파티');
       expect(room?.status, RoomStatus.waiting);
     });
   });
