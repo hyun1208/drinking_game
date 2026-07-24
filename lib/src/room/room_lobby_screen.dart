@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auth/auth_providers.dart';
+import 'room.dart';
+import 'room_providers.dart';
+
+class RoomLobbyScreen extends ConsumerWidget {
+  const RoomLobbyScreen({required this.code, super.key});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
+    final roomAsync = ref.watch(roomProvider(code));
+
+    ref.listen(isRoomParticipantProvider((code, myUid)), (previous, next) {
+      if (previous?.value == true && next.value == false) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
+
+    ref.listen(roomProvider(code), (previous, next) {
+      if (next.value?.status == RoomStatus.ended) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
+
+    return Scaffold(
+      appBar: AppBar(title: Text(roomAsync.value?.roomName ?? '방 코드: $code')),
+      body: roomAsync.when(
+        data: (room) {
+          if (room == null) {
+            return const Center(child: Text('방이 종료되었습니다.'));
+          }
+          if (room.status == RoomStatus.playing) {
+            return _PlayingPlaceholder(code: code, isHost: room.isHost(myUid));
+          }
+          return _WaitingLobby(code: code, room: room, myUid: myUid);
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(child: Text('오류: $error')),
+      ),
+    );
+  }
+}
+
+class _WaitingLobby extends ConsumerWidget {
+  const _WaitingLobby({required this.code, required this.room, required this.myUid});
+
+  final String code;
+  final Room room;
+  final String myUid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final participantsAsync = ref.watch(roomParticipantsProvider(code));
+    final isHost = room.isHost(myUid);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('참가 코드: $code'),
+        ),
+        Expanded(
+          child: participantsAsync.when(
+            data: (participants) => ListView(
+              children: [
+                for (final participant in participants)
+                  ListTile(
+                    title: Text(participant.nickname),
+                    subtitle: Text(
+                      [
+                        if (participant.uid == room.hostUid) '방장',
+                        if (participant.uid == room.gameSelectorUid) '게임 선택자',
+                      ].join(' · '),
+                    ),
+                    trailing: isHost && participant.uid != myUid
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (participant.uid != room.gameSelectorUid)
+                                IconButton(
+                                  icon: const Icon(Icons.swap_horiz),
+                                  tooltip: '게임 선택권 위임',
+                                  onPressed: () => ref
+                                      .read(roomRepositoryProvider)
+                                      .delegateGameSelector(
+                                        code: code,
+                                        gameSelectorUid: participant.uid,
+                                      ),
+                                ),
+                              IconButton(
+                                icon: const Icon(Icons.person_remove),
+                                tooltip: '강퇴',
+                                onPressed: () => ref
+                                    .read(roomRepositoryProvider)
+                                    .removeParticipant(code: code, uid: participant.uid),
+                              ),
+                            ],
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(child: Text('오류: $error')),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              OutlinedButton(
+                onPressed: () async {
+                  if (isHost) {
+                    await ref
+                        .read(roomRepositoryProvider)
+                        .updateStatus(code: code, status: RoomStatus.ended);
+                  } else {
+                    await ref
+                        .read(roomRepositoryProvider)
+                        .removeParticipant(code: code, uid: myUid);
+                  }
+                  if (context.mounted) {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                },
+                child: Text(isHost ? '방 닫기' : '나가기'),
+              ),
+              if (isHost)
+                ElevatedButton(
+                  onPressed: () => ref
+                      .read(roomRepositoryProvider)
+                      .updateStatus(code: code, status: RoomStatus.playing),
+                  child: const Text('게임 시작'),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlayingPlaceholder extends ConsumerWidget {
+  const _PlayingPlaceholder({required this.code, required this.isHost});
+
+  final String code;
+  final bool isHost;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('게임이 진행 중입니다 (다음 계획에서 구현 예정)'),
+          if (isHost) ...[
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => ref
+                  .read(roomRepositoryProvider)
+                  .updateStatus(code: code, status: RoomStatus.waiting),
+              child: const Text('게임 종료'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
