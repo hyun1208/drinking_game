@@ -20,3 +20,7 @@ final roomParticipantsProvider = StreamProvider.family<List<Participant>, String
 final isRoomParticipantProvider = StreamProvider.family<bool, (String code, String uid)>((ref, member) {
   return ref.watch(roomRepositoryProvider).watchIsParticipant(member.$1, member.$2);
 });
+
+final waitingRoomsProvider = StreamProvider<List<Room>>((ref) {
+  return ref.watch(roomRepositoryProvider).watchWaitingRooms();
+});

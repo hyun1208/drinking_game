@@ -4,6 +4,7 @@ import 'package:drinking_game/src/home/home_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/create_room_screen.dart';
 import 'package:drinking_game/src/room/join_room_screen.dart';
+import 'package:drinking_game/src/room/room_repository.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
@@ -64,5 +65,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(JoinRoomScreen), findsOneWidget);
+  });
+
+  testWidgets('shows waiting rooms and tapping one opens JoinRoomScreen with the code pre-filled',
+      (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await createHostProfile(firestore);
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-other-host',
+      hostNickname: '다른방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpHome(tester, firestore: firestore, firebaseAuth: firebaseAuth);
+    await tester.pumpAndSettle();
+
+    expect(find.text('금요일 파티'), findsOneWidget);
+
+    await tester.tap(find.text('금요일 파티'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(JoinRoomScreen), findsOneWidget);
+    expect(find.text(code), findsOneWidget);
   });
 }

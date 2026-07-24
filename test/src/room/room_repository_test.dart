@@ -266,6 +266,22 @@ void main() {
       expect(room?.gameSelectorUid, 'uid-guest');
     });
 
+    test('transferHost changes hostUid', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      await repository.transferHost(code: code, newHostUid: 'uid-guest');
+
+      final room = await repository.watchRoom(code).first;
+      expect(room?.hostUid, 'uid-guest');
+    });
+
     test('deleteRoom removes the room document and all participant documents', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
@@ -286,6 +302,27 @@ void main() {
           .collection('participants')
           .get();
       expect(participants.docs, isEmpty);
+    });
+
+    test('watchWaitingRooms emits only rooms with status waiting', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final waitingCode = await repository.createRoom(
+        hostUid: 'uid-host-1',
+        hostNickname: '방장1',
+        roomName: '대기중인 방',
+      );
+      final playingCode = await repository.createRoom(
+        hostUid: 'uid-host-2',
+        hostNickname: '방장2',
+        roomName: '진행중인 방',
+      );
+      await repository.updateStatus(code: playingCode, status: RoomStatus.playing);
+
+      final waitingRooms = await repository.watchWaitingRooms().first;
+
+      expect(waitingRooms.map((r) => r.code), [waitingCode]);
+      expect(waitingRooms.single.roomName, '대기중인 방');
     });
   });
 }

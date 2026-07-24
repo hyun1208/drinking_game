@@ -159,6 +159,20 @@ class RoomRepository {
     await batch.commit();
   }
 
+  Future<void> transferHost({required String code, required String newHostUid}) async {
+    final roomRef = _rooms.doc(code);
+    final batch = _firestore.batch();
+    batch.update(roomRef, {'hostUid': newHostUid});
+    _touchActivity(batch, roomRef);
+    await batch.commit();
+  }
+
+  Stream<List<Room>> watchWaitingRooms() {
+    return _rooms.where('status', isEqualTo: RoomStatus.waiting.name).snapshots().map(
+          (snapshot) => snapshot.docs.map((doc) => Room.fromMap(doc.id, doc.data())).toList(),
+        );
+  }
+
   Future<void> deleteRoom({required String code}) async {
     final roomRef = _rooms.doc(code);
     final participants = await roomRef.collection('participants').get();

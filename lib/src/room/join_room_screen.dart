@@ -8,14 +8,16 @@ import 'room_providers.dart';
 import 'room_repository.dart';
 
 class JoinRoomScreen extends ConsumerStatefulWidget {
-  const JoinRoomScreen({super.key});
+  const JoinRoomScreen({this.initialCode, super.key});
+
+  final String? initialCode;
 
   @override
   ConsumerState<JoinRoomScreen> createState() => _JoinRoomScreenState();
 }
 
 class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
-  final _codeController = TextEditingController();
+  late final _codeController = TextEditingController(text: widget.initialCode ?? '');
   final _passwordController = TextEditingController();
   bool _isJoining = false;
   String? _errorMessage;

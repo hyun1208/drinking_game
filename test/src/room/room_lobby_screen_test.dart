@@ -96,6 +96,82 @@ void main() {
     expect(snapshot.get('gameSelectorUid'), 'uid-guest');
   });
 
+  testWidgets('host can reclaim the game-selector role after delegating it away', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    await repository.delegateGameSelector(code: code, gameSelectorUid: 'uid-guest');
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.swap_horiz));
+    await tester.pumpAndSettle();
+
+    final snapshot = await firestore.collection('rooms').doc(code).get();
+    expect(snapshot.get('gameSelectorUid'), 'uid-host');
+  });
+
+  testWidgets('host can transfer host role to a participant after confirming', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    await tester.tap(find.byIcon(Icons.workspace_premium));
+    await tester.pumpAndSettle();
+
+    expect(find.text('참가자님에게 방장 권한을 넘기시겠어요?'), findsOneWidget);
+
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+
+    final snapshot = await firestore.collection('rooms').doc(code).get();
+    expect(snapshot.get('hostUid'), 'uid-guest');
+    expect(find.text('나가기'), findsOneWidget);
+    expect(find.text('방 삭제'), findsNothing);
+  });
+
+  testWidgets('cancelling a host-transfer confirmation keeps the current host', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    await tester.tap(find.byIcon(Icons.workspace_premium));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    final snapshot = await firestore.collection('rooms').doc(code).get();
+    expect(snapshot.get('hostUid'), 'uid-host');
+    expect(find.text('방 삭제'), findsOneWidget);
+  });
+
   testWidgets('non-host who gets kicked is popped back to the previous screen', (tester) async {
     final mockUser = MockUser(uid: 'uid-guest', displayName: 'Guest');
     final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);

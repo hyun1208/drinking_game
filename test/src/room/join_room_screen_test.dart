@@ -15,6 +15,7 @@ void main() {
     WidgetTester tester, {
     required FirebaseFirestore firestore,
     required MockFirebaseAuth firebaseAuth,
+    String? initialCode,
   }) {
     return tester.pumpWidget(
       ProviderScope(
@@ -22,7 +23,7 @@ void main() {
           firebaseAuthProvider.overrideWithValue(firebaseAuth),
           firestoreProvider.overrideWithValue(firestore),
         ],
-        child: const MaterialApp(home: JoinRoomScreen()),
+        child: MaterialApp(home: JoinRoomScreen(initialCode: initialCode)),
       ),
     );
   }
@@ -102,6 +103,28 @@ void main() {
 
     expect(find.textContaining('비밀번호가 올바르지 않습니다'), findsOneWidget);
     expect(find.byType(RoomLobbyScreen), findsNothing);
+  });
+
+  testWidgets('pre-fills the room code when initialCode is provided', (tester) async {
+    final mockUser = MockUser(uid: 'uid-guest', displayName: 'Guest');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await createGuestProfile(firestore);
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpJoinScreen(tester, firestore: firestore, firebaseAuth: firebaseAuth, initialCode: code);
+    await tester.pumpAndSettle();
+
+    expect(find.text(code), findsOneWidget);
+
+    await tester.tap(find.text('참가하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoomLobbyScreen), findsOneWidget);
   });
 
   testWidgets('shows an error for an unknown code', (tester) async {

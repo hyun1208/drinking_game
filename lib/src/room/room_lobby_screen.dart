@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
+import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
 
@@ -83,6 +84,52 @@ class _WaitingLobby extends ConsumerWidget {
   final Room room;
   final String myUid;
 
+  Widget? _buildTrailing(BuildContext context, WidgetRef ref, Participant participant) {
+    final isHost = room.isHost(myUid);
+    if (!isHost) return null;
+
+    final isSelf = participant.uid == myUid;
+    final canReceiveGameSelector = participant.uid != room.gameSelectorUid;
+
+    final icons = <Widget>[
+      if (canReceiveGameSelector)
+        IconButton(
+          icon: const Icon(Icons.swap_horiz),
+          tooltip: isSelf ? '게임 선택권 회수' : '게임 선택권 위임',
+          onPressed: () => ref.read(roomRepositoryProvider).delegateGameSelector(
+                code: code,
+                gameSelectorUid: participant.uid,
+              ),
+        ),
+      if (!isSelf) ...[
+        IconButton(
+          icon: const Icon(Icons.workspace_premium),
+          tooltip: '방장 위임',
+          onPressed: () async {
+            final confirmed = await _confirm(
+              context,
+              '${participant.nickname}님에게 방장 권한을 넘기시겠어요?',
+            );
+            if (!confirmed) return;
+            await ref
+                .read(roomRepositoryProvider)
+                .transferHost(code: code, newHostUid: participant.uid);
+          },
+        ),
+        IconButton(
+          icon: const Icon(Icons.person_remove),
+          tooltip: '강퇴',
+          onPressed: () => ref
+              .read(roomRepositoryProvider)
+              .removeParticipant(code: code, uid: participant.uid),
+        ),
+      ],
+    ];
+
+    if (icons.isEmpty) return null;
+    return Row(mainAxisSize: MainAxisSize.min, children: icons);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final participantsAsync = ref.watch(roomParticipantsProvider(code));
@@ -107,31 +154,7 @@ class _WaitingLobby extends ConsumerWidget {
                         if (participant.uid == room.gameSelectorUid) '게임 선택자',
                       ].join(' · '),
                     ),
-                    trailing: isHost && participant.uid != myUid
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (participant.uid != room.gameSelectorUid)
-                                IconButton(
-                                  icon: const Icon(Icons.swap_horiz),
-                                  tooltip: '게임 선택권 위임',
-                                  onPressed: () => ref
-                                      .read(roomRepositoryProvider)
-                                      .delegateGameSelector(
-                                        code: code,
-                                        gameSelectorUid: participant.uid,
-                                      ),
-                                ),
-                              IconButton(
-                                icon: const Icon(Icons.person_remove),
-                                tooltip: '강퇴',
-                                onPressed: () => ref
-                                    .read(roomRepositoryProvider)
-                                    .removeParticipant(code: code, uid: participant.uid),
-                              ),
-                            ],
-                          )
-                        : null,
+                    trailing: _buildTrailing(context, ref, participant),
                   ),
               ],
             ),
