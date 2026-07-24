@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'participant.dart';
 import 'room.dart';
 
 class RoomNotFoundException implements Exception {
@@ -120,5 +121,41 @@ class RoomRepository {
       if (!snapshot.exists) return null;
       return Room.fromMap(code, snapshot.data()!);
     });
+  }
+
+  Stream<List<Participant>> watchParticipants(String code) {
+    return _rooms.doc(code).collection('participants').orderBy('joinedAt').snapshots().map(
+          (snapshot) => snapshot.docs.map((doc) => Participant.fromMap(doc.id, doc.data())).toList(),
+        );
+  }
+
+  Stream<bool> watchIsParticipant(String code, String uid) {
+    return _rooms.doc(code).collection('participants').doc(uid).snapshots().map(
+          (snapshot) => snapshot.exists,
+        );
+  }
+
+  Future<void> removeParticipant({required String code, required String uid}) async {
+    final roomRef = _rooms.doc(code);
+    final batch = _firestore.batch();
+    batch.delete(roomRef.collection('participants').doc(uid));
+    _touchActivity(batch, roomRef);
+    await batch.commit();
+  }
+
+  Future<void> updateStatus({required String code, required RoomStatus status}) async {
+    final roomRef = _rooms.doc(code);
+    final batch = _firestore.batch();
+    batch.update(roomRef, {'status': status.name});
+    _touchActivity(batch, roomRef);
+    await batch.commit();
+  }
+
+  Future<void> delegateGameSelector({required String code, required String gameSelectorUid}) async {
+    final roomRef = _rooms.doc(code);
+    final batch = _firestore.batch();
+    batch.update(roomRef, {'gameSelectorUid': gameSelectorUid});
+    _touchActivity(batch, roomRef);
+    await batch.commit();
   }
 }

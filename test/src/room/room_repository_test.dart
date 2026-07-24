@@ -180,4 +180,90 @@ void main() {
       expect(room?.status, RoomStatus.waiting);
     });
   });
+
+  group('RoomRepository host actions', () {
+    test('watchParticipants emits participants ordered by join time', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      final participants = await repository.watchParticipants(code).first;
+
+      expect(participants.map((p) => p.uid), ['uid-host', 'uid-guest']);
+    });
+
+    test('removeParticipant deletes the participant document', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      await repository.removeParticipant(code: code, uid: 'uid-guest');
+
+      final snapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest')
+          .get();
+      expect(snapshot.exists, isFalse);
+    });
+
+    test('watchIsParticipant reflects participant presence in real time', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      expect(await repository.watchIsParticipant(code, 'uid-guest').first, isTrue);
+
+      await repository.removeParticipant(code: code, uid: 'uid-guest');
+
+      expect(await repository.watchIsParticipant(code, 'uid-guest').first, isFalse);
+    });
+
+    test('updateStatus changes the room status', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+
+      await repository.updateStatus(code: code, status: RoomStatus.playing);
+
+      final room = await repository.watchRoom(code).first;
+      expect(room?.status, RoomStatus.playing);
+    });
+
+    test('delegateGameSelector changes gameSelectorUid', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      await repository.delegateGameSelector(code: code, gameSelectorUid: 'uid-guest');
+
+      final room = await repository.watchRoom(code).first;
+      expect(room?.gameSelectorUid, 'uid-guest');
+    });
+  });
 }
