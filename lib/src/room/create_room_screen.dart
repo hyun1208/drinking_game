@@ -42,16 +42,24 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       _isCreating = true;
       _errorMessage = null;
     });
-    final code = await ref.read(roomRepositoryProvider).createRoom(
-          hostUid: uid,
-          hostNickname: nickname,
-          roomName: roomName,
-          password: password.isEmpty ? null : password,
+    try {
+      final code = await ref.read(roomRepositoryProvider).createRoom(
+            hostUid: uid,
+            hostNickname: nickname,
+            roomName: roomName,
+            password: password.isEmpty ? null : password,
+          );
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => RoomLobbyScreen(code: code)),
         );
-    if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => RoomLobbyScreen(code: code)),
-      );
+      }
+    } catch (e) {
+      setState(() => _errorMessage = e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _isCreating = false);
+      }
     }
   }
 
