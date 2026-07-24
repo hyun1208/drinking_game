@@ -83,11 +83,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('금요일 파티'), findsOneWidget);
+    expect(find.text('코드: $code'), findsOneWidget);
 
     await tester.tap(find.text('금요일 파티'));
     await tester.pumpAndSettle();
 
     expect(find.byType(JoinRoomScreen), findsOneWidget);
+    expect(find.text('선택한 방: 금요일 파티'), findsOneWidget);
     expect(find.text(code), findsOneWidget);
   });
 }

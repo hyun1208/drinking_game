@@ -8,9 +8,10 @@ import 'room_providers.dart';
 import 'room_repository.dart';
 
 class JoinRoomScreen extends ConsumerStatefulWidget {
-  const JoinRoomScreen({this.initialCode, super.key});
+  const JoinRoomScreen({this.initialCode, this.initialRoomName, super.key});
 
   final String? initialCode;
+  final String? initialRoomName;
 
   @override
   ConsumerState<JoinRoomScreen> createState() => _JoinRoomScreenState();
@@ -87,6 +88,13 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.initialRoomName != null) ...[
+                Text(
+                  '선택한 방: ${widget.initialRoomName}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+              ],
               TextField(
                 controller: _codeController,
                 keyboardType: TextInputType.number,

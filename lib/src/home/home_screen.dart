@@ -78,11 +78,15 @@ class HomeScreen extends ConsumerWidget {
                     for (final room in rooms)
                       ListTile(
                         title: Text(room.roomName),
+                        subtitle: Text('코드: ${room.code}'),
                         trailing: room.hasPassword ? const Icon(Icons.lock_outline) : null,
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => JoinRoomScreen(initialCode: room.code),
+                              builder: (_) => JoinRoomScreen(
+                                initialCode: room.code,
+                                initialRoomName: room.roomName,
+                              ),
                             ),
                           );
                         },
