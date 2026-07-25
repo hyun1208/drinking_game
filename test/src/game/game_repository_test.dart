@@ -218,4 +218,95 @@ void main() {
       );
     });
   });
+
+  group('GameRepository resolveRound', () {
+    test('assigns unpicked cards to participants who have not picked, and reveals', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      await repository.pickCard(code: code, cardId: cardsSnapshot.docs.first.id, uid: 'uid-host');
+
+      await repository.resolveRound(code);
+
+      final gameSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .get();
+      expect(gameSnapshot.get('phase'), 'revealed');
+
+      final finalCards = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      final pickedUids = finalCards.docs.map((d) => d.get('pickedByUid')).toSet();
+      expect(pickedUids, {'uid-host', 'uid-guest'});
+
+      final historySnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('history')
+          .doc('1')
+          .get();
+      expect(historySnapshot.exists, isTrue);
+      final results = historySnapshot.get('results') as List<dynamic>;
+      expect(results, hasLength(2));
+      final nicknames = results.map((r) => r['nickname']).toSet();
+      expect(nicknames, {'방장', '참가자'});
+    });
+
+    test('does nothing if the round is already revealed', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      await repository.resolveRound(code);
+
+      await repository.resolveRound(code);
+
+      final historySnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('history')
+          .get();
+      expect(historySnapshot.docs, hasLength(1));
+    });
+  });
 }

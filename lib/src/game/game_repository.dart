@@ -128,4 +128,57 @@ class GameRepository {
     }
     await cardRef.update({'pickedByUid': uid});
   }
+
+  Future<void> resolveRound(String code) async {
+    final gameSnapshot = await _gameRef(code).get();
+    if (!gameSnapshot.exists) return;
+    final gameData = gameSnapshot.data()!;
+    if (gameData['phase'] != GamePhase.picking.name) return;
+
+    final participantsSnapshot = await _roomRef(code).collection('participants').get();
+    final cardsSnapshot = await _cardsRef(code).get();
+
+    final pickedUids = <String>{
+      for (final doc in cardsSnapshot.docs)
+        if (doc.data()['pickedByUid'] != null) doc.data()['pickedByUid'] as String,
+    };
+    final unpickedParticipantUids = participantsSnapshot.docs
+        .map((d) => d.id)
+        .where((uid) => !pickedUids.contains(uid))
+        .toList()
+      ..shuffle(_random);
+    final unpickedCardRefs = cardsSnapshot.docs
+        .where((doc) => doc.data()['pickedByUid'] == null)
+        .map((doc) => doc.reference)
+        .toList()
+      ..shuffle(_random);
+
+    final assignBatch = _firestore.batch();
+    for (var i = 0; i < unpickedParticipantUids.length && i < unpickedCardRefs.length; i++) {
+      assignBatch.update(unpickedCardRefs[i], {'pickedByUid': unpickedParticipantUids[i]});
+    }
+    assignBatch.update(_gameRef(code), {'phase': GamePhase.revealed.name});
+    await assignBatch.commit();
+
+    final nicknameByUid = {
+      for (final doc in participantsSnapshot.docs) doc.id: doc.data()['nickname'] as String,
+    };
+    final finalCardsSnapshot = await _cardsRef(code).get();
+    final results = finalCardsSnapshot.docs
+        .where((doc) => doc.data()['pickedByUid'] != null)
+        .map((doc) {
+      final pickedUid = doc.data()['pickedByUid'] as String;
+      return {
+        'uid': pickedUid,
+        'nickname': nicknameByUid[pickedUid] ?? '',
+        'missionText': doc.data()['missionText'] as String,
+      };
+    }).toList();
+
+    await _historyRef(code).doc('${gameData['roundIndex']}').set({
+      'roundIndex': gameData['roundIndex'],
+      'results': results,
+      'completedAt': FieldValue.serverTimestamp(),
+    });
+  }
 }
