@@ -6,6 +6,15 @@ import '../room/room.dart';
 import 'default_missions.dart';
 import 'game_round.dart';
 
+class CardAlreadyPickedException implements Exception {
+  CardAlreadyPickedException(this.cardId);
+
+  final String cardId;
+
+  @override
+  String toString() => '이미 선택된 카드입니다: $cardId';
+}
+
 class GameRepository {
   GameRepository({required FirebaseFirestore firestore}) : _firestore = firestore;
 
@@ -105,5 +114,18 @@ class GameRepository {
       participantUids: participantUids,
       allowDuplicateMissions: allowDuplicateMissions,
     );
+  }
+
+  Future<void> pickCard({
+    required String code,
+    required String cardId,
+    required String uid,
+  }) async {
+    final cardRef = _cardsRef(code).doc(cardId);
+    final snapshot = await cardRef.get();
+    if (snapshot.data()?['pickedByUid'] != null) {
+      throw CardAlreadyPickedException(cardId);
+    }
+    await cardRef.update({'pickedByUid': uid});
   }
 }

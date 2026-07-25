@@ -147,4 +147,75 @@ void main() {
       expect(historySnapshot.docs, isEmpty);
     });
   });
+
+  group('GameRepository pickCard', () {
+    test('marks an unpicked card as picked', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      final cardId = cardsSnapshot.docs.first.id;
+
+      await repository.pickCard(code: code, cardId: cardId, uid: 'uid-host');
+
+      final cardSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .doc(cardId)
+          .get();
+      expect(cardSnapshot.get('pickedByUid'), 'uid-host');
+    });
+
+    test('throws CardAlreadyPickedException for an already-picked card', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      final cardId = cardsSnapshot.docs.first.id;
+      await repository.pickCard(code: code, cardId: cardId, uid: 'uid-host');
+
+      expect(
+        repository.pickCard(code: code, cardId: cardId, uid: 'uid-guest'),
+        throwsA(isA<CardAlreadyPickedException>()),
+      );
+    });
+  });
 }
