@@ -17,9 +17,13 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
   int _pickTimeLimitSec = 20;
   bool _allowDuplicateMissions = true;
   bool _isStarting = false;
+  String? _errorMessage;
 
   Future<void> _start() async {
-    setState(() => _isStarting = true);
+    setState(() {
+      _isStarting = true;
+      _errorMessage = null;
+    });
     try {
       await ref.read(gameRepositoryProvider).startGame(
             code: widget.code,
@@ -28,6 +32,9 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
             allowDuplicateMissions: _allowDuplicateMissions,
           );
       if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      debugPrint('RoundSettingsScreen startGame error: $e');
+      setState(() => _errorMessage = e.toString());
     } finally {
       if (mounted) setState(() => _isStarting = false);
     }
@@ -82,6 +89,10 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
               const CircularProgressIndicator()
             else
               ElevatedButton(onPressed: _start, child: const Text('시작')),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+            ],
           ],
         ),
       ),

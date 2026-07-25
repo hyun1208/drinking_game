@@ -1,4 +1,6 @@
 import 'package:drinking_game/src/auth/auth_providers.dart';
+import 'package:drinking_game/src/game/game_providers.dart';
+import 'package:drinking_game/src/game/game_repository.dart';
 import 'package:drinking_game/src/game/round_settings_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
@@ -8,11 +10,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _ThrowingGameRepository extends GameRepository {
+  _ThrowingGameRepository({required super.firestore});
+
+  @override
+  Future<void> startGame({
+    required String code,
+    required int totalRounds,
+    required int pickTimeLimitSec,
+    required bool allowDuplicateMissions,
+  }) {
+    throw StateError('네트워크 오류가 발생했습니다.');
+  }
+}
+
 void main() {
   Future<void> pumpSettings(
     WidgetTester tester, {
     required FakeFirebaseFirestore firestore,
     required String code,
+    GameRepository? gameRepository,
   }) {
     final firebaseAuth = MockFirebaseAuth(
       mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
@@ -23,6 +40,7 @@ void main() {
         overrides: [
           firebaseAuthProvider.overrideWithValue(firebaseAuth),
           firestoreProvider.overrideWithValue(firestore),
+          if (gameRepository != null) gameRepositoryProvider.overrideWithValue(gameRepository),
         ],
         child: MaterialApp(home: RoundSettingsScreen(code: code)),
       ),
@@ -80,5 +98,30 @@ void main() {
         .doc('current')
         .get();
     expect(gameSnapshot.get('totalRounds'), 2);
+  });
+
+  testWidgets('shows an error and clears the spinner when startGame throws', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    final throwingRepository = _ThrowingGameRepository(firestore: firestore);
+
+    await pumpSettings(
+      tester,
+      firestore: firestore,
+      code: code,
+      gameRepository: throwingRepository,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('네트워크 오류가 발생했습니다'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, '시작'), findsOneWidget);
   });
 }
