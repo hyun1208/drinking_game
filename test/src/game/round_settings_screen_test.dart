@@ -201,6 +201,11 @@ void main() {
   });
 
   testWidgets('shows an error when no missions are selected', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final firestore = FakeFirebaseFirestore();
     final code = await RoomRepository(firestore: firestore).createRoom(
       hostUid: 'uid-host',
