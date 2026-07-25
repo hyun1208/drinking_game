@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
+import '../game/card_draw_screen.dart';
+import '../game/round_history_screen.dart';
+import '../game/round_settings_screen.dart';
 import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
@@ -42,7 +45,7 @@ class RoomLobbyScreen extends ConsumerWidget {
               return const Center(child: Text('방이 삭제되었습니다.'));
             }
             if (room.status == RoomStatus.playing) {
-              return _PlayingPlaceholder(code: code, isHost: room.isHost(myUid));
+              return CardDrawScreen(code: code, isHost: room.isHost(myUid));
             }
             return _WaitingLobby(code: code, room: room, myUid: myUid);
           },
@@ -141,6 +144,20 @@ class _WaitingLobby extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Text('참가 코드: $code'),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => RoundHistoryScreen(code: code)),
+                );
+              },
+              child: const Text('이전 결과 보기'),
+            ),
+          ),
+        ),
         Expanded(
           child: participantsAsync.when(
             data: (participants) => ListView(
@@ -190,45 +207,19 @@ class _WaitingLobby extends ConsumerWidget {
                 },
                 child: Text(isHost ? '방 삭제' : '나가기'),
               ),
-              if (isHost)
+              if (room.gameSelectorUid == myUid)
                 ElevatedButton(
-                  onPressed: () => ref
-                      .read(roomRepositoryProvider)
-                      .updateStatus(code: code, status: RoomStatus.playing),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => RoundSettingsScreen(code: code)),
+                    );
+                  },
                   child: const Text('게임 시작'),
                 ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PlayingPlaceholder extends ConsumerWidget {
-  const _PlayingPlaceholder({required this.code, required this.isHost});
-
-  final String code;
-  final bool isHost;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('게임이 진행 중입니다 (다음 계획에서 구현 예정)'),
-          if (isHost) ...[
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

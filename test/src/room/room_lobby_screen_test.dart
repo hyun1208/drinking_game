@@ -1,5 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/auth/auth_providers.dart';
+import 'package:drinking_game/src/game/card_draw_screen.dart';
+import 'package:drinking_game/src/game/game_repository.dart';
+import 'package:drinking_game/src/game/round_history_screen.dart';
+import 'package:drinking_game/src/game/round_settings_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/room_lobby_screen.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
@@ -50,6 +54,7 @@ void main() {
     expect(find.text('금요일 파티'), findsOneWidget);
     expect(find.text('방장 · 게임 선택자'), findsOneWidget);
     expect(find.text('게임 시작'), findsOneWidget);
+    expect(find.text('이전 결과 보기'), findsOneWidget);
   });
 
   testWidgets('kicking a participant removes them from the list', (tester) async {
@@ -288,5 +293,80 @@ void main() {
 
     expect(find.byType(BackButton), findsNothing);
     expect(find.byTooltip('Back'), findsNothing);
+  });
+
+  testWidgets('게임 시작 button is gated on gameSelectorUid, not hostUid', (tester) async {
+    final mockUser = MockUser(uid: 'uid-guest', displayName: 'Guest');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    await repository.delegateGameSelector(code: code, gameSelectorUid: 'uid-guest');
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.text('게임 시작'), findsOneWidget);
+  });
+
+  testWidgets('tapping 게임 시작 opens the round settings screen', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+    await tester.tap(find.text('게임 시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoundSettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping 이전 결과 보기 opens the history screen', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+    await tester.tap(find.text('이전 결과 보기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoundHistoryScreen), findsOneWidget);
+  });
+
+  testWidgets('playing status shows the real CardDrawScreen instead of a placeholder',
+      (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await GameRepository(firestore: firestore).startGame(
+      code: code,
+      totalRounds: 1,
+      pickTimeLimitSec: 20,
+      allowDuplicateMissions: true,
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.byType(CardDrawScreen), findsOneWidget);
   });
 }
