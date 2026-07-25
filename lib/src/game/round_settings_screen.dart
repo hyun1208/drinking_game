@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../room/room_providers.dart';
+import 'default_missions.dart';
 import 'game_providers.dart';
 
 class RoundSettingsScreen extends ConsumerStatefulWidget {
@@ -18,8 +20,48 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
   bool _allowDuplicateMissions = true;
   bool _isStarting = false;
   String? _errorMessage;
+  final _customMissionController = TextEditingController();
+  final Set<String> _selectedMissions = {};
+  bool _selectionInitialized = false;
+
+  @override
+  void dispose() {
+    _customMissionController.dispose();
+    super.dispose();
+  }
+
+  void _ensureSelectionInitialized(List<String> customMissions) {
+    if (_selectionInitialized) return;
+    _selectedMissions
+      ..addAll(defaultMissions)
+      ..addAll(customMissions);
+    _selectionInitialized = true;
+  }
+
+  Future<void> _addCustomMission() async {
+    final text = _customMissionController.text.trim();
+    if (text.isEmpty) return;
+    await ref.read(roomRepositoryProvider).addCustomMission(code: widget.code, missionText: text);
+    setState(() {
+      _selectedMissions.add(text);
+      _customMissionController.clear();
+    });
+  }
+
+  Future<void> _removeCustomMission(String text) async {
+    await ref
+        .read(roomRepositoryProvider)
+        .removeCustomMission(code: widget.code, missionText: text);
+    setState(() {
+      _selectedMissions.remove(text);
+    });
+  }
 
   Future<void> _start() async {
+    if (_selectedMissions.isEmpty) {
+      setState(() => _errorMessage = '미션을 하나 이상 선택해주세요.');
+      return;
+    }
     setState(() {
       _isStarting = true;
       _errorMessage = null;
@@ -30,6 +72,7 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
             totalRounds: _totalRounds,
             pickTimeLimitSec: _pickTimeLimitSec,
             allowDuplicateMissions: _allowDuplicateMissions,
+            missionPool: _selectedMissions.toList(),
           );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -42,6 +85,11 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final room = ref.watch(roomProvider(widget.code)).value;
+    final customMissions = room?.customMissions ?? const <String>[];
+    _ensureSelectionInitialized(customMissions);
+    final allMissions = [...customMissions, ...defaultMissions];
+
     return Scaffold(
       appBar: AppBar(title: const Text('게임 설정')),
       body: Padding(
@@ -83,6 +131,53 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
               title: const Text('미션 중복 허용'),
               value: _allowDuplicateMissions,
               onChanged: (value) => setState(() => _allowDuplicateMissions = value),
+            ),
+            const Align(alignment: Alignment.centerLeft, child: Text('미션 선택')),
+            Expanded(
+              child: SingleChildScrollView(
+                // A plain (non-lazily-virtualized) Column is used instead of a
+                // ListView so every mission tile is always built, regardless of
+                // scroll position -- widget finders can locate any of them.
+                child: Column(
+                  children: [
+                    for (final mission in allMissions)
+                      CheckboxListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        value: _selectedMissions.contains(mission),
+                        onChanged: (checked) => setState(() {
+                          if (checked ?? false) {
+                            _selectedMissions.add(mission);
+                          } else {
+                            _selectedMissions.remove(mission);
+                          }
+                        }),
+                        title: Text(mission),
+                        secondary: customMissions.contains(mission)
+                            ? IconButton(
+                                icon: const Icon(Icons.close),
+                                tooltip: '삭제',
+                                onPressed: () => _removeCustomMission(mission),
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _customMissionController,
+                    decoration: const InputDecoration(labelText: '새 미션 문구'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _addCustomMission,
+                  child: const Text('추가'),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             if (_isStarting)
