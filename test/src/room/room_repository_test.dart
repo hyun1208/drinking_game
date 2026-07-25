@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:drinking_game/src/game/game_repository.dart';
 import 'package:drinking_game/src/room/room.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -302,6 +303,36 @@ void main() {
           .collection('participants')
           .get();
       expect(participants.docs, isEmpty);
+    });
+
+    test('deleteRoom also removes the game/current document and its cards/history subcollections',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final gameRepository = GameRepository(firestore: firestore);
+      await gameRepository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      await gameRepository.resolveRound(code);
+
+      await repository.deleteRoom(code: code);
+
+      final gameRef = firestore.collection('rooms').doc(code).collection('game').doc('current');
+      final gameSnapshot = await gameRef.get();
+      expect(gameSnapshot.exists, isFalse);
+      final cards = await gameRef.collection('cards').get();
+      expect(cards.docs, isEmpty);
+      final history = await gameRef.collection('history').get();
+      expect(history.docs, isEmpty);
     });
 
     test('watchWaitingRooms emits only rooms with status waiting', () async {

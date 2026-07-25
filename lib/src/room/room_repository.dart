@@ -176,10 +176,21 @@ class RoomRepository {
   Future<void> deleteRoom({required String code}) async {
     final roomRef = _rooms.doc(code);
     final participants = await roomRef.collection('participants').get();
+    final gameRef = roomRef.collection('game').doc('current');
+    final cards = await gameRef.collection('cards').get();
+    final history = await gameRef.collection('history').get();
+
     final batch = _firestore.batch();
     for (final participant in participants.docs) {
       batch.delete(participant.reference);
     }
+    for (final card in cards.docs) {
+      batch.delete(card.reference);
+    }
+    for (final entry in history.docs) {
+      batch.delete(entry.reference);
+    }
+    batch.delete(gameRef);
     batch.delete(roomRef);
     await batch.commit();
   }
