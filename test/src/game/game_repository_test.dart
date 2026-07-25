@@ -280,33 +280,73 @@ void main() {
       expect(nicknames, {'방장', '참가자'});
     });
 
-    test('does nothing if the round is already revealed', () async {
-      final firestore = FakeFirebaseFirestore();
-      final roomRepository = RoomRepository(firestore: firestore);
-      final code = await roomRepository.createRoom(
-        hostUid: 'uid-host',
-        hostNickname: '방장',
-        roomName: '금요일 파티',
-      );
-      final repository = GameRepository(firestore: firestore);
-      await repository.startGame(
-        code: code,
-        totalRounds: 1,
-        pickTimeLimitSec: 20,
-        allowDuplicateMissions: true,
-      );
-      await repository.resolveRound(code);
+    test(
+      'resolveRound does not reassign cards or rewrite history for a round that is already revealed',
+      () async {
+        final firestore = FakeFirebaseFirestore();
+        final roomRepository = RoomRepository(firestore: firestore);
+        final code = await roomRepository.createRoom(
+          hostUid: 'uid-host',
+          hostNickname: '방장',
+          roomName: '금요일 파티',
+        );
+        await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+        final repository = GameRepository(firestore: firestore);
+        await repository.startGame(
+          code: code,
+          totalRounds: 1,
+          pickTimeLimitSec: 20,
+          allowDuplicateMissions: true,
+        );
 
-      await repository.resolveRound(code);
+        final gameRef = firestore.collection('rooms').doc(code).collection('game').doc('current');
+        final cardsRef = gameRef.collection('cards');
+        final historyRef = gameRef.collection('history').doc('1');
 
-      final historySnapshot = await firestore
-          .collection('rooms')
-          .doc(code)
-          .collection('game')
-          .doc('current')
-          .collection('history')
-          .get();
-      expect(historySnapshot.docs, hasLength(1));
-    });
+        // Nobody picks manually, so the first resolveRound() call both
+        // assigns the two dealt cards to the two participants and reveals
+        // the round.
+        await repository.resolveRound(code);
+
+        final revealedCards = await cardsRef.get();
+        expect(revealedCards.docs.map((d) => d.get('pickedByUid')).toSet(), {
+          'uid-host',
+          'uid-guest',
+        });
+        final baselineHistory = await historyRef.get();
+        expect(baselineHistory.exists, isTrue);
+        final baselineResults = baselineHistory.get('results');
+
+        // Simulate the exact race this guard exists to prevent: after the
+        // round is revealed, reset one card back to unpicked (this is what
+        // a stray/late write could look like, and mirrors the shape of
+        // state resolveRound reads). With only one unpicked card and
+        // exactly one unpicked participant (the one whose card we just
+        // cleared), a guard-less resolveRound would have a single,
+        // deterministic pair to reassign and would rewrite history/1
+        // again. So this setup unambiguously distinguishes "guard fired,
+        // body never re-ran" from "guard absent, body re-ran but
+        // happened to converge".
+        final clearedCardId = revealedCards.docs.first.id;
+        await cardsRef.doc(clearedCardId).update({'pickedByUid': null});
+
+        await repository.resolveRound(code);
+
+        final cardsAfterSecondCall = await cardsRef.get();
+        expect(
+          cardsAfterSecondCall.docs.firstWhere((d) => d.id == clearedCardId).get('pickedByUid'),
+          isNull,
+          reason: 'resolveRound must not touch cards once the round is already revealed',
+        );
+
+        final gameSnapshot = await gameRef.get();
+        expect(gameSnapshot.get('phase'), 'revealed');
+
+        final historySnapshotAll = await gameRef.collection('history').get();
+        expect(historySnapshotAll.docs, hasLength(1));
+        final historyAfterSecondCall = await historyRef.get();
+        expect(historyAfterSecondCall.get('results'), baselineResults);
+      },
+    );
   });
 }
