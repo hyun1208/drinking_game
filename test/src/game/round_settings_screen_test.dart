@@ -19,6 +19,7 @@ class _ThrowingGameRepository extends GameRepository {
     required int totalRounds,
     required int pickTimeLimitSec,
     required bool allowDuplicateMissions,
+    List<String>? missionPool,
   }) {
     throw StateError('네트워크 오류가 발생했습니다.');
   }

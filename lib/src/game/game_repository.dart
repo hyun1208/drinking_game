@@ -47,15 +47,16 @@ class GameRepository {
   List<String> _assignMissions({
     required int participantCount,
     required bool allowDuplicateMissions,
+    required List<String> missionPool,
   }) {
     if (allowDuplicateMissions) {
       return [
         for (var i = 0; i < participantCount; i++)
-          defaultMissions[_random.nextInt(defaultMissions.length)],
+          missionPool[_random.nextInt(missionPool.length)],
       ];
     }
 
-    final shuffled = List<String>.from(defaultMissions)..shuffle(_random);
+    final shuffled = List<String>.from(missionPool)..shuffle(_random);
     final uniqueCount = participantCount < shuffled.length ? participantCount : shuffled.length;
     final missions = shuffled.take(uniqueCount).toList();
     for (var i = uniqueCount; i < participantCount; i++) {
@@ -69,11 +70,13 @@ class GameRepository {
     required String code,
     required List<String> participantUids,
     required bool allowDuplicateMissions,
+    required List<String> missionPool,
   }) async {
     await _clearCollection(_cardsRef(code));
     final missions = _assignMissions(
       participantCount: participantUids.length,
       allowDuplicateMissions: allowDuplicateMissions,
+      missionPool: missionPool,
     );
     final batch = _firestore.batch();
     for (var i = 0; i < participantUids.length; i++) {
@@ -91,7 +94,9 @@ class GameRepository {
     required int totalRounds,
     required int pickTimeLimitSec,
     required bool allowDuplicateMissions,
+    List<String>? missionPool,
   }) async {
+    final pool = missionPool ?? defaultMissions;
     final participantsSnapshot = await _roomRef(code).collection('participants').get();
     final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();
 
@@ -101,6 +106,7 @@ class GameRepository {
       code: code,
       participantUids: participantUids,
       allowDuplicateMissions: allowDuplicateMissions,
+      missionPool: pool,
     );
 
     final batch = _firestore.batch();
@@ -110,10 +116,10 @@ class GameRepository {
       'totalRounds': totalRounds,
       'pickTimeLimitSec': pickTimeLimitSec,
       'allowDuplicateMissions': allowDuplicateMissions,
+      'missionPool': pool,
       'phase': GamePhase.picking.name,
       'roundEndsAt':
           Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
-      'missionPool': defaultMissions,
     });
     batch.update(_roomRef(code), {'status': RoomStatus.playing.name});
     await batch.commit();
@@ -191,6 +197,7 @@ class GameRepository {
     final nextRoundIndex = (gameData['roundIndex'] as int) + 1;
     final pickTimeLimitSec = gameData['pickTimeLimitSec'] as int;
     final allowDuplicateMissions = gameData['allowDuplicateMissions'] as bool;
+    final missionPool = (gameData['missionPool'] as List<dynamic>).cast<String>();
 
     final participantsSnapshot = await _roomRef(code).collection('participants').get();
     final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();
@@ -199,6 +206,7 @@ class GameRepository {
       code: code,
       participantUids: participantUids,
       allowDuplicateMissions: allowDuplicateMissions,
+      missionPool: missionPool,
     );
 
     await _gameRef(code).update({

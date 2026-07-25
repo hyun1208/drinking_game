@@ -470,4 +470,101 @@ void main() {
       expect(history.map((r) => r.roundIndex), [1, 2]);
     });
   });
+
+  group('GameRepository missionPool', () {
+    test('startGame uses the given missionPool instead of the default list', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+        missionPool: ['커스텀 미션 A'],
+      );
+
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      for (final card in cardsSnapshot.docs) {
+        expect(card.get('missionText'), '커스텀 미션 A');
+      }
+      final gameSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .get();
+      expect(gameSnapshot.get('missionPool'), ['커스텀 미션 A']);
+    });
+
+    test('startGame falls back to the default mission list when missionPool is omitted', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+
+      final gameSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .get();
+      expect(gameSnapshot.get('missionPool'), defaultMissions);
+    });
+
+    test('startNextRound reuses the original missionPool', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 2,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+        missionPool: ['커스텀 미션 A'],
+      );
+      await repository.resolveRound(code);
+
+      await repository.startNextRound(code);
+
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      for (final card in cardsSnapshot.docs) {
+        expect(card.get('missionText'), '커스텀 미션 A');
+      }
+    });
+  });
 }
