@@ -34,27 +34,37 @@ class RoomLobbyScreen extends ConsumerWidget {
 
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          title: Text(roomAsync.value?.roomName ?? '방 코드: $code'),
+      child: roomAsync.when(
+        data: (room) {
+          if (room == null) {
+            return Scaffold(
+              appBar: AppBar(
+                automaticallyImplyLeading: false,
+                title: Text('방 코드: $code'),
+              ),
+              body: const Center(child: Text('방이 삭제되었습니다.')),
+            );
+          }
+          if (room.status == RoomStatus.playing) {
+            return CardDrawScreen(code: code, isHost: room.isHost(myUid));
+          }
+          return Scaffold(
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              title: Text(room.roomName),
+            ),
+            body: _WaitingLobby(code: code, room: room, myUid: myUid),
+          );
+        },
+        loading: () => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
         ),
-        body: roomAsync.when(
-          data: (room) {
-            if (room == null) {
-              return const Center(child: Text('방이 삭제되었습니다.'));
-            }
-            if (room.status == RoomStatus.playing) {
-              return CardDrawScreen(code: code, isHost: room.isHost(myUid));
-            }
-            return _WaitingLobby(code: code, room: room, myUid: myUid);
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) {
-            debugPrint('RoomLobbyScreen room stream error: $error');
-            return Center(child: Text('오류: $error'));
-          },
-        ),
+        error: (error, stack) {
+          debugPrint('RoomLobbyScreen room stream error: $error');
+          return Scaffold(
+            body: Center(child: Text('오류: $error')),
+          );
+        },
       ),
     );
   }
