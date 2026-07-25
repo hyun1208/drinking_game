@@ -241,4 +241,50 @@ void main() {
     final roomSnapshot = await firestore.collection('rooms').doc(code).get();
     expect(roomSnapshot.get('status'), 'waiting');
   });
+
+  testWidgets(
+      'reveals shortly after every participant has picked, even with plenty of time remaining',
+      (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    final gameRepository = GameRepository(firestore: firestore);
+    await gameRepository.startGame(
+      code: code,
+      totalRounds: 1,
+      pickTimeLimitSec: 30,
+      allowDuplicateMissions: true,
+    );
+    final cardsSnapshot = await firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('game')
+        .doc('current')
+        .collection('cards')
+        .get();
+    await gameRepository.pickCard(code: code, cardId: cardsSnapshot.docs.first.id, uid: 'uid-host');
+
+    await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
+
+    expect(find.text('모두 선택했습니다! 2초 후 결과를 공개합니다...'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    final gameSnapshot = await firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('game')
+        .doc('current')
+        .get();
+    expect(gameSnapshot.get('phase'), 'revealed');
+  });
 }

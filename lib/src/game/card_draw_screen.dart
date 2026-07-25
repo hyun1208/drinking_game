@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_providers.dart';
 import '../room/room.dart';
 import '../room/room_providers.dart';
+import 'card.dart';
 import 'game_providers.dart';
 import 'game_repository.dart';
 import 'game_round.dart';
@@ -24,6 +25,7 @@ class CardDrawScreen extends ConsumerStatefulWidget {
 class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
   Timer? _resolveTimer;
   bool _resolveAttempted = false;
+  int? _ticksSinceAllPicked;
 
   @override
   void dispose() {
@@ -34,9 +36,21 @@ class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
   void _scheduleResolveCheck(GameRound round) {
     _resolveTimer?.cancel();
     _resolveAttempted = false;
+    _ticksSinceAllPicked = null;
     _resolveTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_resolveAttempted) return;
+
+      if (_ticksSinceAllPicked != null) {
+        _ticksSinceAllPicked = _ticksSinceAllPicked! + 1;
+        if (_ticksSinceAllPicked! >= 2) {
+          _resolveAttempted = true;
+          ref.read(gameRepositoryProvider).resolveRound(widget.code);
+          return;
+        }
+      }
+
       final now = DateTime.now();
-      if (now.isBefore(round.roundEndsAt) || _resolveAttempted) return;
+      if (now.isBefore(round.roundEndsAt)) return;
       final graceDeadline = round.roundEndsAt.add(const Duration(seconds: 8));
       final shouldAttempt = widget.isHost || now.isAfter(graceDeadline);
       if (shouldAttempt) {
@@ -44,6 +58,15 @@ class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
         ref.read(gameRepositoryProvider).resolveRound(widget.code);
       }
     });
+  }
+
+  void _onCardsUpdated(List<GameCard> cards) {
+    final allPicked = cards.isNotEmpty && cards.every((card) => card.pickedByUid != null);
+    if (allPicked) {
+      _ticksSinceAllPicked ??= 0;
+    } else {
+      _ticksSinceAllPicked = null;
+    }
   }
 
   @override
@@ -57,6 +80,13 @@ class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
         _scheduleResolveCheck(round);
       } else {
         _resolveTimer?.cancel();
+      }
+    });
+
+    ref.listen(gameCardsProvider(widget.code), (previous, next) {
+      final cards = next.value;
+      if (cards != null) {
+        _onCardsUpdated(cards);
       }
     });
 
@@ -123,12 +153,18 @@ class _PickingViewState extends ConsumerState<_PickingView> {
   Widget build(BuildContext context) {
     final cardsAsync = ref.watch(gameCardsProvider(widget.code));
     final remaining = widget.round.roundEndsAt.difference(DateTime.now()).inSeconds;
+    final cards = cardsAsync.value ?? const <GameCard>[];
+    final allPicked = cards.isNotEmpty && cards.every((card) => card.pickedByUid != null);
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text('남은 시간: ${remaining > 0 ? remaining : 0}초'),
+          child: Text(
+            allPicked
+                ? '모두 선택했습니다! 2초 후 결과를 공개합니다...'
+                : '남은 시간: ${remaining > 0 ? remaining : 0}초',
+          ),
         ),
         Expanded(
           child: cardsAsync.when(
