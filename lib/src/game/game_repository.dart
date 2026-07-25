@@ -1,0 +1,109 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../room/room.dart';
+import 'default_missions.dart';
+import 'game_round.dart';
+
+class GameRepository {
+  GameRepository({required FirebaseFirestore firestore}) : _firestore = firestore;
+
+  final FirebaseFirestore _firestore;
+  final Random _random = Random();
+
+  DocumentReference<Map<String, dynamic>> _roomRef(String code) =>
+      _firestore.collection('rooms').doc(code);
+
+  DocumentReference<Map<String, dynamic>> _gameRef(String code) =>
+      _roomRef(code).collection('game').doc('current');
+
+  CollectionReference<Map<String, dynamic>> _cardsRef(String code) =>
+      _gameRef(code).collection('cards');
+
+  CollectionReference<Map<String, dynamic>> _historyRef(String code) =>
+      _gameRef(code).collection('history');
+
+  Future<void> _clearCollection(CollectionReference<Map<String, dynamic>> ref) async {
+    final snapshot = await ref.get();
+    final batch = _firestore.batch();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
+  }
+
+  List<String> _assignMissions({
+    required int participantCount,
+    required bool allowDuplicateMissions,
+  }) {
+    if (allowDuplicateMissions) {
+      return [
+        for (var i = 0; i < participantCount; i++)
+          defaultMissions[_random.nextInt(defaultMissions.length)],
+      ];
+    }
+
+    final shuffled = List<String>.from(defaultMissions)..shuffle(_random);
+    final uniqueCount = participantCount < shuffled.length ? participantCount : shuffled.length;
+    final missions = shuffled.take(uniqueCount).toList();
+    for (var i = uniqueCount; i < participantCount; i++) {
+      missions.add(noMissionText);
+    }
+    missions.shuffle(_random);
+    return missions;
+  }
+
+  Future<void> _dealCards({
+    required String code,
+    required List<String> participantUids,
+    required bool allowDuplicateMissions,
+  }) async {
+    await _clearCollection(_cardsRef(code));
+    final missions = _assignMissions(
+      participantCount: participantUids.length,
+      allowDuplicateMissions: allowDuplicateMissions,
+    );
+    final batch = _firestore.batch();
+    for (var i = 0; i < participantUids.length; i++) {
+      batch.set(_cardsRef(code).doc(), {
+        'designId': 'design${(i % 4) + 1}',
+        'missionText': missions[i],
+        'pickedByUid': null,
+      });
+    }
+    await batch.commit();
+  }
+
+  Future<void> startGame({
+    required String code,
+    required int totalRounds,
+    required int pickTimeLimitSec,
+    required bool allowDuplicateMissions,
+  }) async {
+    final participantsSnapshot = await _roomRef(code).collection('participants').get();
+    final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();
+
+    await _clearCollection(_historyRef(code));
+
+    final batch = _firestore.batch();
+    batch.set(_gameRef(code), {
+      'gameType': 'cardDraw',
+      'roundIndex': 1,
+      'totalRounds': totalRounds,
+      'pickTimeLimitSec': pickTimeLimitSec,
+      'allowDuplicateMissions': allowDuplicateMissions,
+      'phase': GamePhase.picking.name,
+      'roundEndsAt':
+          Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
+    });
+    batch.update(_roomRef(code), {'status': RoomStatus.playing.name});
+    await batch.commit();
+
+    await _dealCards(
+      code: code,
+      participantUids: participantUids,
+      allowDuplicateMissions: allowDuplicateMissions,
+    );
+  }
+}
