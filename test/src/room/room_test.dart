@@ -78,4 +78,43 @@ void main() {
       expect(RoomStatus.values.byName('ended'), RoomStatus.ended);
     });
   });
+
+  group('Room.customMissions', () {
+    test('fromMap parses customMissions when present', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
+        'customMissions': ['깜짝 미션'],
+      });
+
+      expect(room.customMissions, ['깜짝 미션']);
+    });
+
+    test('fromMap defaults customMissions to an empty list when absent', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
+      });
+
+      expect(room.customMissions, isEmpty);
+    });
+  });
 }

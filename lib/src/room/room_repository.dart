@@ -72,6 +72,7 @@ class RoomRepository {
       'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
       'password': password,
+      'customMissions': <String>[],
     });
     batch.set(roomRef.collection('participants').doc(hostUid), {
       'nickname': hostNickname,
@@ -193,5 +194,17 @@ class RoomRepository {
     batch.delete(gameRef);
     batch.delete(roomRef);
     await batch.commit();
+  }
+
+  Future<void> addCustomMission({required String code, required String missionText}) async {
+    await _rooms.doc(code).update({
+      'customMissions': FieldValue.arrayUnion([missionText]),
+    });
+  }
+
+  Future<void> removeCustomMission({required String code, required String missionText}) async {
+    await _rooms.doc(code).update({
+      'customMissions': FieldValue.arrayRemove([missionText]),
+    });
   }
 }

@@ -26,6 +26,7 @@ void main() {
       expect(roomSnapshot.get('gameSelectorUid'), 'uid-host');
       expect(roomSnapshot.get('selectedGameType'), 'cardDraw');
       expect(roomSnapshot.get('password'), isNull);
+      expect(roomSnapshot.get('customMissions'), <String>[]);
       final expiresAt = (roomSnapshot.get('expiresAt') as Timestamp).toDate();
       expect(expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 55))), isTrue);
       expect(expiresAt.isBefore(DateTime.now().add(const Duration(hours: 1, minutes: 5))), isTrue);
@@ -354,6 +355,28 @@ void main() {
 
       expect(waitingRooms.map((r) => r.code), [waitingCode]);
       expect(waitingRooms.single.roomName, '대기중인 방');
+    });
+  });
+
+  group('RoomRepository custom missions', () {
+    test('addCustomMission adds a mission and removeCustomMission removes it', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+
+      await repository.addCustomMission(code: code, missionText: '깜짝 미션');
+
+      var roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('customMissions'), ['깜짝 미션']);
+
+      await repository.removeCustomMission(code: code, missionText: '깜짝 미션');
+
+      roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('customMissions'), isEmpty);
     });
   });
 }
