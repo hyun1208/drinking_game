@@ -1,0 +1,35 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum GamePhase { picking, revealed }
+
+class GameRound {
+  const GameRound({
+    required this.gameType,
+    required this.roundIndex,
+    required this.totalRounds,
+    required this.pickTimeLimitSec,
+    required this.allowDuplicateMissions,
+    required this.phase,
+    required this.roundEndsAt,
+  });
+
+  final String gameType;
+  final int roundIndex;
+  final int totalRounds;
+  final int pickTimeLimitSec;
+  final bool allowDuplicateMissions;
+  final GamePhase phase;
+  final DateTime roundEndsAt;
+
+  factory GameRound.fromMap(Map<String, dynamic> map) {
+    return GameRound(
+      gameType: map['gameType'] as String,
+      roundIndex: map['roundIndex'] as int,
+      totalRounds: map['totalRounds'] as int,
+      pickTimeLimitSec: map['pickTimeLimitSec'] as int,
+      allowDuplicateMissions: map['allowDuplicateMissions'] as bool,
+      phase: GamePhase.values.byName(map['phase'] as String),
+      roundEndsAt: (map['roundEndsAt'] as Timestamp).toDate(),
+    );
+  }
+}
