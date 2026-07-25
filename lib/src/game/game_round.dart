@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'default_missions.dart';
+
 enum GamePhase { picking, revealed }
 
 class GameRound {
@@ -32,7 +34,7 @@ class GameRound {
       allowDuplicateMissions: map['allowDuplicateMissions'] as bool,
       phase: GamePhase.values.byName(map['phase'] as String),
       roundEndsAt: (map['roundEndsAt'] as Timestamp).toDate(),
-      missionPool: (map['missionPool'] as List<dynamic>).cast<String>(),
+      missionPool: (map['missionPool'] as List<dynamic>?)?.cast<String>() ?? defaultMissions,
     );
   }
 }

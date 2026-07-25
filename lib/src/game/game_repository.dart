@@ -197,7 +197,8 @@ class GameRepository {
     final nextRoundIndex = (gameData['roundIndex'] as int) + 1;
     final pickTimeLimitSec = gameData['pickTimeLimitSec'] as int;
     final allowDuplicateMissions = gameData['allowDuplicateMissions'] as bool;
-    final missionPool = (gameData['missionPool'] as List<dynamic>).cast<String>();
+    final missionPool =
+        (gameData['missionPool'] as List<dynamic>?)?.cast<String>() ?? defaultMissions;
 
     final participantsSnapshot = await _roomRef(code).collection('participants').get();
     final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();

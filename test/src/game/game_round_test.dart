@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:drinking_game/src/game/default_missions.dart';
 import 'package:drinking_game/src/game/game_round.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,5 +40,19 @@ void main() {
     });
 
     expect(round.phase, GamePhase.revealed);
+  });
+
+  test('fromMap defaults missionPool to defaultMissions when absent (legacy documents)', () {
+    final round = GameRound.fromMap({
+      'gameType': 'cardDraw',
+      'roundIndex': 1,
+      'totalRounds': 1,
+      'pickTimeLimitSec': 20,
+      'allowDuplicateMissions': true,
+      'phase': 'picking',
+      'roundEndsAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+    });
+
+    expect(round.missionPool, defaultMissions);
   });
 }

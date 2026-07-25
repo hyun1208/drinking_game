@@ -566,5 +566,44 @@ void main() {
         expect(card.get('missionText'), '커스텀 미션 A');
       }
     });
+
+    test('startNextRound falls back to defaultMissions for a legacy game document without missionPool',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 2,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      // Simulate a game/current document written before this feature existed.
+      await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .update({'missionPool': FieldValue.delete()});
+      await repository.resolveRound(code);
+
+      await repository.startNextRound(code);
+
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      for (final card in cardsSnapshot.docs) {
+        expect(defaultMissions, contains(card.get('missionText')));
+      }
+    });
   });
 }
