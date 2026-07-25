@@ -1,8 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/default_missions.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
-import 'package:drinking_game/src/room/room_providers.dart';
 import 'package:drinking_game/src/game/round_settings_screen.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -174,6 +172,25 @@ void main() {
         .get();
     final missionPool = (gameSnapshot.get('missionPool') as List<dynamic>).cast<String>();
     expect(missionPool, contains('깜짝 미션'));
+  });
+
+  testWidgets('a pre-existing custom mission starts checked on a cold mount', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.addCustomMission(code: code, missionText: '깜짝 미션');
+
+    await pumpSettings(tester, firestore: firestore, code: code);
+    await tester.pumpAndSettle();
+
+    final tile = tester.widget<CheckboxListTile>(
+      find.widgetWithText(CheckboxListTile, '깜짝 미션'),
+    );
+    expect(tile.value, isTrue);
   });
 
   testWidgets('removing a custom mission deletes it from the room and the checklist',

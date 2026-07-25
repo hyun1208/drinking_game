@@ -30,8 +30,11 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
     super.dispose();
   }
 
-  void _ensureSelectionInitialized(List<String> customMissions) {
-    if (_selectionInitialized) return;
+  void _ensureSelectionInitialized(List<String>? customMissions) {
+    // Don't latch until the room stream has actually delivered its first
+    // snapshot -- seeding from an empty placeholder here would permanently
+    // leave real custom missions unchecked once they arrive.
+    if (_selectionInitialized || customMissions == null) return;
     _selectedMissions
       ..addAll(defaultMissions)
       ..addAll(customMissions);
@@ -86,8 +89,8 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final room = ref.watch(roomProvider(widget.code)).value;
+    _ensureSelectionInitialized(room?.customMissions);
     final customMissions = room?.customMissions ?? const <String>[];
-    _ensureSelectionInitialized(customMissions);
     final allMissions = [...customMissions, ...defaultMissions];
 
     return Scaffold(
