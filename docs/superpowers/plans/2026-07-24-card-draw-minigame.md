@@ -56,7 +56,7 @@
 - Consumes: `cloud_firestore`의 `Timestamp`
 - Produces: `class GameCard`, `enum GamePhase { picking, revealed }`, `class GameRound`, `class RoundResult`, `class MissionEntry`, `const defaultMissions`, `const noMissionText` — Task 2~9에서 사용
 
-- [ ] **Step 1: GameCard 실패하는 테스트 작성**
+- [x] **Step 1: GameCard 실패하는 테스트 작성**
 
 `test/src/game/card_test.dart`:
 
@@ -90,7 +90,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/card_test.dart
@@ -98,7 +98,7 @@ flutter test test/src/game/card_test.dart
 
 Expected: FAIL (`card.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: GameCard 최소 구현 작성**
+- [x] **Step 3: GameCard 최소 구현 작성**
 
 `lib/src/game/card.dart`:
 
@@ -127,7 +127,7 @@ class GameCard {
 }
 ```
 
-- [ ] **Step 4: GameCard 테스트 통과 확인**
+- [x] **Step 4: GameCard 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/card_test.dart
@@ -135,7 +135,7 @@ flutter test test/src/game/card_test.dart
 
 Expected: PASS
 
-- [ ] **Step 5: GameRound 실패하는 테스트 작성**
+- [x] **Step 5: GameRound 실패하는 테스트 작성**
 
 `test/src/game/game_round_test.dart`:
 
@@ -182,7 +182,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 6: 테스트 실행 후 실패 확인**
+- [x] **Step 6: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_round_test.dart
@@ -190,7 +190,7 @@ flutter test test/src/game/game_round_test.dart
 
 Expected: FAIL (`game_round.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 7: GameRound 최소 구현 작성**
+- [x] **Step 7: GameRound 최소 구현 작성**
 
 `lib/src/game/game_round.dart`:
 
@@ -232,7 +232,7 @@ class GameRound {
 }
 ```
 
-- [ ] **Step 8: GameRound 테스트 통과 확인**
+- [x] **Step 8: GameRound 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_round_test.dart
@@ -240,7 +240,7 @@ flutter test test/src/game/game_round_test.dart
 
 Expected: PASS
 
-- [ ] **Step 9: RoundResult 실패하는 테스트 작성**
+- [x] **Step 9: RoundResult 실패하는 테스트 작성**
 
 `test/src/game/round_result_test.dart`:
 
@@ -272,7 +272,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 10: 테스트 실행 후 실패 확인**
+- [x] **Step 10: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/round_result_test.dart
@@ -280,7 +280,7 @@ flutter test test/src/game/round_result_test.dart
 
 Expected: FAIL (`round_result.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 11: RoundResult 최소 구현 작성**
+- [x] **Step 11: RoundResult 최소 구현 작성**
 
 `lib/src/game/round_result.dart`:
 
@@ -330,7 +330,7 @@ class RoundResult {
 }
 ```
 
-- [ ] **Step 12: RoundResult 테스트 통과 확인**
+- [x] **Step 12: RoundResult 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/round_result_test.dart
@@ -338,7 +338,7 @@ flutter test test/src/game/round_result_test.dart
 
 Expected: PASS
 
-- [ ] **Step 13: 기본 미션 목록 작성 (테스트 없음 — 상수 데이터)**
+- [x] **Step 13: 기본 미션 목록 작성 (테스트 없음 — 상수 데이터)**
 
 `lib/src/game/default_missions.dart`:
 
@@ -364,7 +364,7 @@ const defaultMissions = <String>[
 const noMissionText = '미션 없음';
 ```
 
-- [ ] **Step 14: 커밋**
+- [x] **Step 14: 커밋**
 
 ```bash
 git add lib/src/game/card.dart lib/src/game/game_round.dart lib/src/game/round_result.dart lib/src/game/default_missions.dart test/src/game/card_test.dart test/src/game/game_round_test.dart test/src/game/round_result_test.dart
@@ -383,7 +383,7 @@ git commit -m "feat: add game models (GameCard, GameRound, RoundResult) and defa
 - Consumes: `FirebaseFirestore`, `RoomStatus`(`lib/src/room/room.dart`), `GameCard`/`GameRound`/`defaultMissions`/`noMissionText` (Task 1)
 - Produces: `class GameRepository` — `GameRepository({required FirebaseFirestore firestore})`, `Future<void> startGame({required String code, required int totalRounds, required int pickTimeLimitSec, required bool allowDuplicateMissions})` (Task 3~9에서 사용)
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 `test/src/game/game_repository_test.dart`:
 
@@ -540,7 +540,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -548,7 +548,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: FAIL (`game_repository.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 작성**
+- [x] **Step 3: 최소 구현 작성**
 
 `lib/src/game/game_repository.dart`:
 
@@ -664,7 +664,7 @@ class GameRepository {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -672,7 +672,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: PASS (4개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/game_repository.dart test/src/game/game_repository_test.dart
@@ -691,7 +691,7 @@ git commit -m "feat: add GameRepository.startGame with mission dealing"
 - Consumes: `GameRepository`(Task 2)
 - Produces: `class CardAlreadyPickedException`, `Future<void> pickCard({required String code, required String cardId, required String uid})` (Task 8에서 사용)
 
-- [ ] **Step 1: 실패하는 테스트 추가**
+- [x] **Step 1: 실패하는 테스트 추가**
 
 `test/src/game/game_repository_test.dart`의 `main()` 안, 기존 `group`이 끝나는 `}` 바로 다음에 추가 (파일 상단 import에 `import 'package:drinking_game/src/game/game_repository.dart';`은 이미 있으므로 그대로 사용):
 
@@ -769,7 +769,7 @@ git commit -m "feat: add GameRepository.startGame with mission dealing"
   });
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -777,7 +777,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: FAIL (`pickCard`/`CardAlreadyPickedException`이 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 추가**
+- [x] **Step 3: 최소 구현 추가**
 
 `lib/src/game/game_repository.dart` 최상단, `class GameRepository` 선언 바로 앞에 추가:
 
@@ -811,7 +811,7 @@ class CardAlreadyPickedException implements Exception {
   }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -819,7 +819,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: PASS (6개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/game_repository.dart test/src/game/game_repository_test.dart
@@ -838,7 +838,7 @@ git commit -m "feat: add GameRepository.pickCard"
 - Consumes: `GameRepository`(Task 2~3), `RoundResult`(Task 1, 값 검증용)
 - Produces: `Future<void> resolveRound(String code)` (Task 8에서 사용)
 
-- [ ] **Step 1: 실패하는 테스트 추가**
+- [x] **Step 1: 실패하는 테스트 추가**
 
 `test/src/game/game_repository_test.dart`의 `main()` 안, 기존 `group`이 끝나는 `}` 바로 다음에 추가:
 
@@ -936,7 +936,7 @@ git commit -m "feat: add GameRepository.pickCard"
   });
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -944,7 +944,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: FAIL (`resolveRound`이 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 추가**
+- [x] **Step 3: 최소 구현 추가**
 
 `lib/src/game/game_repository.dart`의 `pickCard` 메서드 바로 다음(클래스 닫는 `}` 이전)에 추가:
 
@@ -1004,7 +1004,7 @@ Expected: FAIL (`resolveRound`이 아직 없어서 컴파일 에러)
   }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -1012,7 +1012,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: PASS (8개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/game_repository.dart test/src/game/game_repository_test.dart
@@ -1031,7 +1031,7 @@ git commit -m "feat: add GameRepository.resolveRound"
 - Consumes: `GameRepository`(Task 2~4), `GameCard`/`GameRound`/`RoundResult`(Task 1)
 - Produces: `Future<void> startNextRound(String code)`, `Stream<GameRound?> watchGameRound(String code)`, `Stream<List<GameCard>> watchCards(String code)`, `Stream<List<RoundResult>> watchHistory(String code)` (Task 6~9에서 사용)
 
-- [ ] **Step 1: 실패하는 테스트 추가**
+- [x] **Step 1: 실패하는 테스트 추가**
 
 `test/src/game/game_repository_test.dart` 상단 import에 다음 두 줄을 추가:
 
@@ -1166,7 +1166,7 @@ import 'package:drinking_game/src/game/round_result.dart';
   });
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -1174,7 +1174,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: FAIL (`startNextRound`/`watchGameRound`/`watchCards`/`watchHistory`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 추가**
+- [x] **Step 3: 최소 구현 추가**
 
 `lib/src/game/game_repository.dart` 상단 import에 추가:
 
@@ -1232,7 +1232,7 @@ import 'round_result.dart';
   }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_repository_test.dart
@@ -1240,7 +1240,7 @@ flutter test test/src/game/game_repository_test.dart
 
 Expected: PASS (12개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/game_repository.dart test/src/game/game_repository_test.dart
@@ -1259,7 +1259,7 @@ git commit -m "feat: add GameRepository.startNextRound and watch streams"
 - Consumes: `firestoreProvider`(`lib/src/profile/profile_providers.dart`), `GameRepository`/`GameRound`/`GameCard`/`RoundResult`(Task 1~5)
 - Produces: `gameRepositoryProvider`(`Provider<GameRepository>`), `gameRoundProvider`(`StreamProvider.family<GameRound?, String>`), `gameCardsProvider`(`StreamProvider.family<List<GameCard>, String>`), `gameHistoryProvider`(`StreamProvider.family<List<RoundResult>, String>`) — Task 7~10에서 사용
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 `test/src/game/game_providers_test.dart`:
 
@@ -1355,7 +1355,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/game_providers_test.dart
@@ -1363,7 +1363,7 @@ flutter test test/src/game/game_providers_test.dart
 
 Expected: FAIL (`game_providers.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 작성**
+- [x] **Step 3: 최소 구현 작성**
 
 `lib/src/game/game_providers.dart`:
 
@@ -1393,7 +1393,7 @@ final gameHistoryProvider = StreamProvider.family<List<RoundResult>, String>((re
 });
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/game_providers_test.dart
@@ -1401,7 +1401,7 @@ flutter test test/src/game/game_providers_test.dart
 
 Expected: PASS (3개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/game_providers.dart test/src/game/game_providers_test.dart
@@ -1420,7 +1420,7 @@ git commit -m "feat: add Riverpod providers for game state"
 - Consumes: `gameRepositoryProvider`(Task 6)
 - Produces: `class RoundSettingsScreen extends ConsumerStatefulWidget` (`RoundSettingsScreen({required String code})`) — Task 10에서 사용
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 `test/src/game/round_settings_screen_test.dart`:
 
@@ -1511,7 +1511,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/round_settings_screen_test.dart
@@ -1519,7 +1519,7 @@ flutter test test/src/game/round_settings_screen_test.dart
 
 Expected: FAIL (`round_settings_screen.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 작성**
+- [x] **Step 3: 최소 구현 작성**
 
 `lib/src/game/round_settings_screen.dart`:
 
@@ -1616,7 +1616,7 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/round_settings_screen_test.dart
@@ -1624,7 +1624,7 @@ flutter test test/src/game/round_settings_screen_test.dart
 
 Expected: PASS (2개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/round_settings_screen.dart test/src/game/round_settings_screen_test.dart
@@ -1643,7 +1643,7 @@ git commit -m "feat: add RoundSettingsScreen"
 - Consumes: `gameRoundProvider`, `gameCardsProvider`, `gameHistoryProvider`, `gameRepositoryProvider`, `CardAlreadyPickedException`(Task 6, Task 3), `roomProvider`, `roomRepositoryProvider`, `RoomStatus`(`lib/src/room/room_providers.dart`, `lib/src/room/room.dart`), `authStateChangesProvider`
 - Produces: `class CardDrawScreen extends ConsumerStatefulWidget` (`CardDrawScreen({required String code, required bool isHost})`) — Task 10에서 사용
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 `test/src/game/card_draw_screen_test.dart`:
 
@@ -1886,7 +1886,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/card_draw_screen_test.dart
@@ -1894,7 +1894,7 @@ flutter test test/src/game/card_draw_screen_test.dart
 
 Expected: FAIL (`card_draw_screen.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 작성**
+- [x] **Step 3: 최소 구현 작성**
 
 `lib/src/game/card_draw_screen.dart`:
 
@@ -2137,7 +2137,7 @@ class _RevealedView extends ConsumerWidget {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/card_draw_screen_test.dart
@@ -2145,7 +2145,7 @@ flutter test test/src/game/card_draw_screen_test.dart
 
 Expected: PASS (6개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/card_draw_screen.dart test/src/game/card_draw_screen_test.dart
@@ -2164,7 +2164,7 @@ git commit -m "feat: add CardDrawScreen with timer-driven round resolution"
 - Consumes: `gameHistoryProvider`(Task 6)
 - Produces: `class RoundHistoryScreen extends ConsumerWidget` (`RoundHistoryScreen({required String code})`) — Task 10에서 사용
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+- [x] **Step 1: 실패하는 테스트 작성**
 
 `test/src/game/round_history_screen_test.dart`:
 
@@ -2231,7 +2231,7 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/game/round_history_screen_test.dart
@@ -2239,7 +2239,7 @@ flutter test test/src/game/round_history_screen_test.dart
 
 Expected: FAIL (`round_history_screen.dart`가 아직 없어서 컴파일 에러)
 
-- [ ] **Step 3: 최소 구현 작성**
+- [x] **Step 3: 최소 구현 작성**
 
 `lib/src/game/round_history_screen.dart`:
 
@@ -2292,7 +2292,7 @@ class RoundHistoryScreen extends ConsumerWidget {
 }
 ```
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/game/round_history_screen_test.dart
@@ -2300,7 +2300,7 @@ flutter test test/src/game/round_history_screen_test.dart
 
 Expected: PASS (2개 테스트 모두 통과)
 
-- [ ] **Step 5: 커밋**
+- [x] **Step 5: 커밋**
 
 ```bash
 git add lib/src/game/round_history_screen.dart test/src/game/round_history_screen_test.dart
@@ -2319,7 +2319,7 @@ git commit -m "feat: add RoundHistoryScreen"
 - Consumes: `CardDrawScreen`(Task 8), `RoundSettingsScreen`(Task 7), `RoundHistoryScreen`(Task 9)
 - Produces: 게임 플레이가 실제로 동작하는 `RoomLobbyScreen` — 이 계획의 최종 통합 지점
 
-- [ ] **Step 1: 실패하는 테스트 추가/수정**
+- [x] **Step 1: 실패하는 테스트 추가/수정**
 
 `test/src/room/room_lobby_screen_test.dart` 상단 import에 추가:
 
@@ -2416,7 +2416,7 @@ import 'package:drinking_game/src/game/round_settings_screen.dart';
   });
 ```
 
-- [ ] **Step 2: 테스트 실행 후 실패 확인**
+- [x] **Step 2: 테스트 실행 후 실패 확인**
 
 ```bash
 flutter test test/src/room/room_lobby_screen_test.dart
@@ -2424,7 +2424,7 @@ flutter test test/src/room/room_lobby_screen_test.dart
 
 Expected: FAIL (`이전 결과 보기` 텍스트/버튼 없음, `게임 시작`이 `gameSelectorUid` 대신 `isHost` 기준이라 위임 케이스에서 실패, `CardDrawScreen` 대신 placeholder가 렌더링됨)
 
-- [ ] **Step 3: RoomLobbyScreen 수정**
+- [x] **Step 3: RoomLobbyScreen 수정**
 
 `lib/src/room/room_lobby_screen.dart` 상단 import에 추가:
 
@@ -2477,7 +2477,7 @@ import '../game/round_settings_screen.dart';
 
 `_PlayingPlaceholder` 클래스 전체를 파일에서 삭제한다 (더 이상 사용되지 않음).
 
-- [ ] **Step 4: 테스트 통과 확인**
+- [x] **Step 4: 테스트 통과 확인**
 
 ```bash
 flutter test test/src/room/room_lobby_screen_test.dart
@@ -2485,7 +2485,7 @@ flutter test test/src/room/room_lobby_screen_test.dart
 
 Expected: PASS (모든 테스트 통과)
 
-- [ ] **Step 5: 전체 테스트 스위트 실행**
+- [x] **Step 5: 전체 테스트 스위트 실행**
 
 ```bash
 flutter test
@@ -2493,7 +2493,7 @@ flutter test
 
 Expected: 지금까지 작성한 모든 테스트가 PASS
 
-- [ ] **Step 6: 정적 분석**
+- [x] **Step 6: 정적 분석**
 
 ```bash
 flutter analyze
@@ -2501,7 +2501,7 @@ flutter analyze
 
 Expected: 에러 없음 (기존에 있던 info 수준 경고 제외)
 
-- [ ] **Step 7: 커밋**
+- [x] **Step 7: 커밋**
 
 ```bash
 git add lib/src/room/room_lobby_screen.dart test/src/room/room_lobby_screen_test.dart
