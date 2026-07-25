@@ -113,6 +113,7 @@ class GameRepository {
       'phase': GamePhase.picking.name,
       'roundEndsAt':
           Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
+      'missionPool': defaultMissions,
     });
     batch.update(_roomRef(code), {'status': RoomStatus.playing.name});
     await batch.commit();

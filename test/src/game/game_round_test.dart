@@ -13,6 +13,7 @@ void main() {
       'allowDuplicateMissions': false,
       'phase': 'picking',
       'roundEndsAt': Timestamp.fromDate(roundEndsAt),
+      'missionPool': ['한 잔 마시기'],
     });
 
     expect(round.gameType, 'cardDraw');
@@ -22,6 +23,7 @@ void main() {
     expect(round.allowDuplicateMissions, isFalse);
     expect(round.phase, GamePhase.picking);
     expect(round.roundEndsAt, roundEndsAt);
+    expect(round.missionPool, ['한 잔 마시기']);
   });
 
   test('fromMap parses the revealed phase', () {
@@ -33,6 +35,7 @@ void main() {
       'allowDuplicateMissions': true,
       'phase': 'revealed',
       'roundEndsAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+      'missionPool': ['한 잔 마시기'],
     });
 
     expect(round.phase, GamePhase.revealed);

@@ -11,6 +11,7 @@ class GameRound {
     required this.allowDuplicateMissions,
     required this.phase,
     required this.roundEndsAt,
+    required this.missionPool,
   });
 
   final String gameType;
@@ -20,6 +21,7 @@ class GameRound {
   final bool allowDuplicateMissions;
   final GamePhase phase;
   final DateTime roundEndsAt;
+  final List<String> missionPool;
 
   factory GameRound.fromMap(Map<String, dynamic> map) {
     return GameRound(
@@ -30,6 +32,7 @@ class GameRound {
       allowDuplicateMissions: map['allowDuplicateMissions'] as bool,
       phase: GamePhase.values.byName(map['phase'] as String),
       roundEndsAt: (map['roundEndsAt'] as Timestamp).toDate(),
+      missionPool: (map['missionPool'] as List<dynamic>).cast<String>(),
     );
   }
 }
