@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../room/room.dart';
+import 'card.dart';
 import 'default_missions.dart';
 import 'game_round.dart';
+import 'round_result.dart';
 
 class CardAlreadyPickedException implements Exception {
   CardAlreadyPickedException(this.cardId);
@@ -180,5 +182,49 @@ class GameRepository {
       'results': results,
       'completedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Future<void> startNextRound(String code) async {
+    final gameSnapshot = await _gameRef(code).get();
+    final gameData = gameSnapshot.data()!;
+    final nextRoundIndex = (gameData['roundIndex'] as int) + 1;
+    final pickTimeLimitSec = gameData['pickTimeLimitSec'] as int;
+    final allowDuplicateMissions = gameData['allowDuplicateMissions'] as bool;
+
+    final participantsSnapshot = await _roomRef(code).collection('participants').get();
+    final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();
+
+    await _gameRef(code).update({
+      'roundIndex': nextRoundIndex,
+      'phase': GamePhase.picking.name,
+      'roundEndsAt':
+          Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
+    });
+
+    await _dealCards(
+      code: code,
+      participantUids: participantUids,
+      allowDuplicateMissions: allowDuplicateMissions,
+    );
+  }
+
+  Stream<GameRound?> watchGameRound(String code) {
+    return _gameRef(code).snapshots().map((snapshot) {
+      if (!snapshot.exists) return null;
+      return GameRound.fromMap(snapshot.data()!);
+    });
+  }
+
+  Stream<List<GameCard>> watchCards(String code) {
+    return _cardsRef(code).snapshots().map(
+          (snapshot) => snapshot.docs.map((doc) => GameCard.fromMap(doc.id, doc.data())).toList(),
+        );
+  }
+
+  Stream<List<RoundResult>> watchHistory(String code) {
+    return _historyRef(code).orderBy('roundIndex').snapshots().map(
+          (snapshot) =>
+              snapshot.docs.map((doc) => RoundResult.fromMap(doc.id, doc.data())).toList(),
+        );
   }
 }

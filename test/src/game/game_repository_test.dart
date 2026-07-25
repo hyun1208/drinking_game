@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:drinking_game/src/game/card.dart';
 import 'package:drinking_game/src/game/default_missions.dart';
 import 'package:drinking_game/src/game/game_repository.dart';
+import 'package:drinking_game/src/game/game_round.dart';
+import 'package:drinking_game/src/game/round_result.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -348,5 +351,125 @@ void main() {
         expect(historyAfterSecondCall.get('results'), baselineResults);
       },
     );
+  });
+
+  group('GameRepository startNextRound and watch streams', () {
+    test('startNextRound deals a fresh set of cards and advances roundIndex', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 2,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      await repository.resolveRound(code);
+
+      await repository.startNextRound(code);
+
+      final gameSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .get();
+      expect(gameSnapshot.get('roundIndex'), 2);
+      expect(gameSnapshot.get('phase'), 'picking');
+
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      expect(cardsSnapshot.docs, hasLength(2));
+      for (final card in cardsSnapshot.docs) {
+        expect(card.get('pickedByUid'), isNull);
+      }
+
+      final historySnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('history')
+          .get();
+      expect(historySnapshot.docs, hasLength(1));
+    });
+
+    test('watchGameRound emits the current round', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+
+      final round = await repository.watchGameRound(code).first;
+
+      expect(round?.roundIndex, 1);
+      expect(round?.phase, GamePhase.picking);
+    });
+
+    test('watchCards emits the current cards', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+
+      final cards = await repository.watchCards(code).first;
+
+      expect(cards, hasLength(1));
+    });
+
+    test('watchHistory emits round results ordered by roundIndex', () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 2,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      await repository.resolveRound(code);
+      await repository.startNextRound(code);
+      await repository.resolveRound(code);
+
+      final history = await repository.watchHistory(code).first;
+
+      expect(history.map((r) => r.roundIndex), [1, 2]);
+    });
   });
 }
