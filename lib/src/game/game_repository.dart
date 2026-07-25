@@ -97,6 +97,12 @@ class GameRepository {
 
     await _clearCollection(_historyRef(code));
 
+    await _dealCards(
+      code: code,
+      participantUids: participantUids,
+      allowDuplicateMissions: allowDuplicateMissions,
+    );
+
     final batch = _firestore.batch();
     batch.set(_gameRef(code), {
       'gameType': 'cardDraw',
@@ -110,12 +116,6 @@ class GameRepository {
     });
     batch.update(_roomRef(code), {'status': RoomStatus.playing.name});
     await batch.commit();
-
-    await _dealCards(
-      code: code,
-      participantUids: participantUids,
-      allowDuplicateMissions: allowDuplicateMissions,
-    );
   }
 
   Future<void> pickCard({
@@ -194,18 +194,18 @@ class GameRepository {
     final participantsSnapshot = await _roomRef(code).collection('participants').get();
     final participantUids = participantsSnapshot.docs.map((d) => d.id).toList();
 
+    await _dealCards(
+      code: code,
+      participantUids: participantUids,
+      allowDuplicateMissions: allowDuplicateMissions,
+    );
+
     await _gameRef(code).update({
       'roundIndex': nextRoundIndex,
       'phase': GamePhase.picking.name,
       'roundEndsAt':
           Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
     });
-
-    await _dealCards(
-      code: code,
-      participantUids: participantUids,
-      allowDuplicateMissions: allowDuplicateMissions,
-    );
   }
 
   Stream<GameRound?> watchGameRound(String code) {
