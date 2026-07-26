@@ -70,6 +70,7 @@ void main() {
 
       final roomSnapshot = await firestore.collection('rooms').doc(code).get();
       expect(roomSnapshot.get('status'), 'playing');
+      expect(roomSnapshot.get('selectedGameType'), 'cardDraw');
     });
 
     test('deals one card per participant', () async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
 import '../game/card_draw_screen.dart';
+import '../game/roulette_screen.dart';
 import '../game/round_history_screen.dart';
 import '../game/game_category_screen.dart';
 import 'participant.dart';
@@ -46,6 +47,9 @@ class RoomLobbyScreen extends ConsumerWidget {
             );
           }
           if (room.status == RoomStatus.playing) {
+            if (room.selectedGameType == 'roulette') {
+              return RouletteScreen(code: code, isHost: room.isHost(myUid));
+            }
             return CardDrawScreen(code: code, isHost: room.isHost(myUid));
           }
           return Scaffold(

@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/card_draw_screen.dart';
 import 'package:drinking_game/src/game/game_repository.dart';
+import 'package:drinking_game/src/game/roulette_repository.dart';
+import 'package:drinking_game/src/game/roulette_round.dart';
+import 'package:drinking_game/src/game/roulette_screen.dart';
 import 'package:drinking_game/src/game/round_history_screen.dart';
 import 'package:drinking_game/src/game/game_category_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
@@ -368,5 +371,27 @@ void main() {
     await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
 
     expect(find.byType(CardDrawScreen), findsOneWidget);
+  });
+
+  testWidgets('playing status with roulette selectedGameType shows RouletteScreen',
+      (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await RouletteRepository(firestore: firestore).startGame(
+      code: code,
+      totalRounds: 1,
+      mode: RouletteMode.personOnly,
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.byType(RouletteScreen), findsOneWidget);
   });
 }

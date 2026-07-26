@@ -121,7 +121,10 @@ class GameRepository {
       'roundEndsAt':
           Timestamp.fromDate(DateTime.now().add(Duration(seconds: pickTimeLimitSec))),
     });
-    batch.update(_roomRef(code), {'status': RoomStatus.playing.name});
+    batch.update(_roomRef(code), {
+      'status': RoomStatus.playing.name,
+      'selectedGameType': 'cardDraw',
+    });
     await batch.commit();
   }
 
