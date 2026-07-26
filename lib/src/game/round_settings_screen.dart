@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../room/room_providers.dart';
 import 'default_missions.dart';
 import 'game_providers.dart';
+import 'mission_checklist.dart';
 
 class RoundSettingsScreen extends ConsumerStatefulWidget {
   const RoundSettingsScreen({required this.code, super.key});
@@ -135,65 +136,24 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
               value: _allowDuplicateMissions,
               onChanged: (value) => setState(() => _allowDuplicateMissions = value),
             ),
-            Row(
-              children: [
-                const Text('미션 선택'),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => setState(() => _selectedMissions.addAll(allMissions)),
-                  child: const Text('전체 선택'),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _selectedMissions.clear()),
-                  child: const Text('전체 취소'),
-                ),
-              ],
-            ),
             Expanded(
-              child: SingleChildScrollView(
-                // A plain (non-lazily-virtualized) Column is used instead of a
-                // ListView so every mission tile is always built, regardless of
-                // scroll position -- widget finders can locate any of them.
-                child: Column(
-                  children: [
-                    for (final mission in allMissions)
-                      CheckboxListTile(
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        value: _selectedMissions.contains(mission),
-                        onChanged: (checked) => setState(() {
-                          if (checked ?? false) {
-                            _selectedMissions.add(mission);
-                          } else {
-                            _selectedMissions.remove(mission);
-                          }
-                        }),
-                        title: Text(mission),
-                        secondary: customMissions.contains(mission)
-                            ? IconButton(
-                                icon: const Icon(Icons.close),
-                                tooltip: '삭제',
-                                onPressed: () => _removeCustomMission(mission),
-                              )
-                            : null,
-                      ),
-                  ],
-                ),
+              child: MissionChecklist(
+                allMissions: allMissions,
+                customMissions: customMissions,
+                selectedMissions: _selectedMissions,
+                onToggle: (mission, checked) => setState(() {
+                  if (checked) {
+                    _selectedMissions.add(mission);
+                  } else {
+                    _selectedMissions.remove(mission);
+                  }
+                }),
+                onSelectAll: () => setState(() => _selectedMissions.addAll(allMissions)),
+                onDeselectAll: () => setState(() => _selectedMissions.clear()),
+                onRemoveCustomMission: _removeCustomMission,
+                customMissionController: _customMissionController,
+                onAddCustomMission: _addCustomMission,
               ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _customMissionController,
-                    decoration: const InputDecoration(labelText: '새 미션 문구'),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _addCustomMission,
-                  child: const Text('추가'),
-                ),
-              ],
             ),
             const SizedBox(height: 24),
             if (_isStarting)
