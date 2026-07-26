@@ -243,4 +243,55 @@ void main() {
 
     expect(find.text('미션을 하나 이상 선택해주세요.'), findsOneWidget);
   });
+
+  testWidgets('전체 선택 checks every mission', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpSettings(tester, firestore: firestore, code: code);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(CheckboxListTile, defaultMissions.first));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('전체 선택'));
+    await tester.pumpAndSettle();
+
+    for (final mission in defaultMissions) {
+      final tile = tester.widget<CheckboxListTile>(
+        find.widgetWithText(CheckboxListTile, mission),
+      );
+      expect(tile.value, isTrue);
+    }
+  });
+
+  testWidgets('전체 취소 unchecks every mission and blocks starting', (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+
+    await pumpSettings(tester, firestore: firestore, code: code);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('전체 취소'));
+    await tester.pumpAndSettle();
+
+    for (final mission in defaultMissions) {
+      final tile = tester.widget<CheckboxListTile>(
+        find.widgetWithText(CheckboxListTile, mission),
+      );
+      expect(tile.value, isFalse);
+    }
+
+    await tester.tap(find.text('시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('미션을 하나 이상 선택해주세요.'), findsOneWidget);
+  });
 }

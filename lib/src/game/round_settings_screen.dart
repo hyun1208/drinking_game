@@ -135,7 +135,20 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
               value: _allowDuplicateMissions,
               onChanged: (value) => setState(() => _allowDuplicateMissions = value),
             ),
-            const Align(alignment: Alignment.centerLeft, child: Text('미션 선택')),
+            Row(
+              children: [
+                const Text('미션 선택'),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() => _selectedMissions.addAll(allMissions)),
+                  child: const Text('전체 선택'),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _selectedMissions.clear()),
+                  child: const Text('전체 취소'),
+                ),
+              ],
+            ),
             Expanded(
               child: SingleChildScrollView(
                 // A plain (non-lazily-virtualized) Column is used instead of a
