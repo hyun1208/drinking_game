@@ -12,7 +12,7 @@ void main() {
     ]);
   });
 
-  test('cardGame is the only category with an available game', () {
+  test('cardGame and roulette have available games', () {
     final cardGame = gameCatalog.firstWhere((c) => c.id == 'cardGame');
     expect(cardGame.label, '카드게임');
     expect(cardGame.hasAvailableGame, isTrue);
@@ -20,7 +20,14 @@ void main() {
     expect(cardGame.gameTypes.single.label, '카드 뽑기');
     expect(cardGame.gameTypes.single.available, isTrue);
 
-    for (final category in gameCatalog.where((c) => c.id != 'cardGame')) {
+    final roulette = gameCatalog.firstWhere((c) => c.id == 'roulette');
+    expect(roulette.label, '회전·룰렛배정');
+    expect(roulette.hasAvailableGame, isTrue);
+    expect(roulette.gameTypes.single.id, 'roulette');
+    expect(roulette.gameTypes.single.label, '룰렛');
+    expect(roulette.gameTypes.single.available, isTrue);
+
+    for (final category in gameCatalog.where((c) => c.id != 'cardGame' && c.id != 'roulette')) {
       expect(category.hasAvailableGame, isFalse, reason: '${category.id} should have no available games');
     }
   });

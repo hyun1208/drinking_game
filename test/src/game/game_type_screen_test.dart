@@ -1,6 +1,7 @@
 import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/game_catalog.dart';
 import 'package:drinking_game/src/game/game_type_screen.dart';
+import 'package:drinking_game/src/game/roulette_settings_screen.dart';
 import 'package:drinking_game/src/game/round_settings_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
@@ -48,5 +49,43 @@ void main() {
 
     expect(find.byType(RoundSettingsScreen), findsOneWidget);
     expect(find.text('라운드 수'), findsOneWidget);
+  });
+
+  testWidgets('shows the game types in the roulette category', (tester) async {
+    final category = gameCatalog.firstWhere((c) => c.id == 'roulette');
+    await tester.pumpWidget(
+      MaterialApp(home: GameTypeScreen(code: '123456', category: category)),
+    );
+
+    expect(find.text('룰렛'), findsOneWidget);
+  });
+
+  testWidgets('tapping 룰렛 opens the roulette settings screen', (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    final category = gameCatalog.firstWhere((c) => c.id == 'roulette');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(firebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: MaterialApp(home: GameTypeScreen(code: code, category: category)),
+      ),
+    );
+
+    await tester.tap(find.text('룰렛'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RouletteSettingsScreen), findsOneWidget);
   });
 }

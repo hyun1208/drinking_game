@@ -26,5 +26,11 @@ const gameCatalog = <GameCategory>[
   ),
   GameCategory(id: 'talkGuess', label: '말하기·맞추기', gameTypes: []),
   GameCategory(id: 'reaction', label: '반응·순발력', gameTypes: []),
-  GameCategory(id: 'roulette', label: '회전·룰렛배정', gameTypes: []),
+  GameCategory(
+    id: 'roulette',
+    label: '회전·룰렛배정',
+    gameTypes: [
+      GameTypeInfo(id: 'roulette', label: '룰렛', available: true),
+    ],
+  ),
 ];

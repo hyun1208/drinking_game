@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../game/round_settings_screen.dart';
 import 'game_catalog.dart';
+import 'roulette_settings_screen.dart';
 
 class GameTypeScreen extends StatelessWidget {
   const GameTypeScreen({required this.code, required this.category, super.key});
@@ -25,7 +26,11 @@ class GameTypeScreen extends StatelessWidget {
               onTap: gameType.available
                   ? () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => RoundSettingsScreen(code: code)),
+                        MaterialPageRoute(
+                          builder: (_) => gameType.id == 'roulette'
+                              ? RouletteSettingsScreen(code: code)
+                              : RoundSettingsScreen(code: code),
+                        ),
                       );
                     }
                   : null,

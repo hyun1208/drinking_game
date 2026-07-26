@@ -13,7 +13,7 @@ void main() {
     expect(find.text('말하기·맞추기'), findsOneWidget);
     expect(find.text('반응·순발력'), findsOneWidget);
     expect(find.text('회전·룰렛배정'), findsOneWidget);
-    expect(find.text('준비중'), findsNWidgets(3));
+    expect(find.text('준비중'), findsNWidgets(2));
   });
 
   testWidgets('tapping an unavailable category does nothing', (tester) async {
