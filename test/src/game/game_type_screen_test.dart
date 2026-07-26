@@ -1,0 +1,52 @@
+import 'package:drinking_game/src/auth/auth_providers.dart';
+import 'package:drinking_game/src/game/game_catalog.dart';
+import 'package:drinking_game/src/game/game_type_screen.dart';
+import 'package:drinking_game/src/game/round_settings_screen.dart';
+import 'package:drinking_game/src/profile/profile_providers.dart';
+import 'package:drinking_game/src/room/room_repository.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('shows the game types in the given category', (tester) async {
+    final category = gameCatalog.firstWhere((c) => c.id == 'cardGame');
+    await tester.pumpWidget(
+      MaterialApp(home: GameTypeScreen(code: '123456', category: category)),
+    );
+
+    expect(find.text('카드 뽑기'), findsOneWidget);
+  });
+
+  testWidgets('tapping 카드 뽑기 opens the round settings screen', (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    final category = gameCatalog.firstWhere((c) => c.id == 'cardGame');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(firebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: MaterialApp(home: GameTypeScreen(code: code, category: category)),
+      ),
+    );
+
+    await tester.tap(find.text('카드 뽑기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoundSettingsScreen), findsOneWidget);
+    expect(find.text('라운드 수'), findsOneWidget);
+  });
+}
