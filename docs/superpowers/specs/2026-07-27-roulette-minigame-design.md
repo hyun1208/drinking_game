@@ -68,7 +68,8 @@ rooms/{code}/game/current
 - `lib/src/game/round_settings_screen.dart` — 미션 선택 UI 부분을 `mission_checklist.dart`의 공통 위젯 호출로 교체(동작은 동일하게 유지).
 - `lib/src/game/game_catalog.dart` — "회전·룰렛배정" 분류(`id: roulette`)의 `gameTypes`에 `GameTypeInfo(id: 'roulette', label: '룰렛', available: true)` 추가.
 - `lib/src/game/game_type_screen.dart` — 지금은 활성화된 게임 종류를 무조건 `RoundSettingsScreen`으로 보내는데, `gameType.id`를 보고 `'cardDraw'`면 `RoundSettingsScreen`, `'roulette'`면 `RouletteSettingsScreen`으로 분기하도록 수정 (Plan 5 최종 리뷰에서 지적된 항목).
-- `lib/src/room/room_lobby_screen.dart` — 지금은 방 상태가 `playing`이면 무조건 `CardDrawScreen`을 보여주는데, `game/current` 문서의 `gameType`을 읽어 `'cardDraw'`면 `CardDrawScreen`, `'roulette'`면 `RouletteScreen`으로 분기하도록 수정. 이를 위해 `game/current`의 `gameType`만 가볍게 watch하는 새 provider(예: `currentGameTypeProvider`)를 추가한다.
+- `lib/src/room/room_lobby_screen.dart` — 지금은 방 상태가 `playing`이면 무조건 `CardDrawScreen`을 보여주는데, `room.selectedGameType`을 보고 `'cardDraw'`면 `CardDrawScreen`, `'roulette'`면 `RouletteScreen`으로 분기하도록 수정.
+- **`Room.selectedGameType` 갱신**: Plan 5까지는 이 필드를 건드리지 않기로 했지만(방 생성 시 `'cardDraw'`로 고정, 실제로 쓰는 게임이 하나뿐이라 의미가 없었음), 이제 게임이 2종류가 되어 `RoomLobbyScreen`이 "지금 이 방에서 어떤 게임이 실행 중인지" 알아야 한다. `GameRepository.startGame`과 `RouletteRepository.startGame`이 각자의 기존 배치 커밋(`status: playing`을 쓰는 바로 그 트랜잭션)에 `selectedGameType`도 함께 써서, `roomProvider`라는 단일 스트림만으로 `status`와 `selectedGameType`이 항상 같은 스냅샷에서 원자적으로 갱신되게 한다. (별도의 `game/current.gameType`을 읽는 새 provider를 만드는 방법도 가능하지만, 두 개의 서로 다른 Firestore 스트림이 서로 다른 타이밍에 도착하면서 화면이 잠깐 잘못된 게임으로 전환됐다가 바로잡히는 경합이 생길 수 있어, 이미 구독 중인 `roomProvider` 하나로 통일하는 쪽을 선택한다.)
 
 ## 5. 테스트 전략
 
