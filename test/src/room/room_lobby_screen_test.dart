@@ -3,7 +3,7 @@ import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/card_draw_screen.dart';
 import 'package:drinking_game/src/game/game_repository.dart';
 import 'package:drinking_game/src/game/round_history_screen.dart';
-import 'package:drinking_game/src/game/round_settings_screen.dart';
+import 'package:drinking_game/src/game/game_category_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/room_lobby_screen.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
@@ -313,7 +313,7 @@ void main() {
     expect(find.text('게임 시작'), findsOneWidget);
   });
 
-  testWidgets('tapping 게임 시작 opens the round settings screen', (tester) async {
+  testWidgets('tapping 게임 시작 opens the game category screen', (tester) async {
     final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
     final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
     final firestore = FakeFirebaseFirestore();
@@ -327,7 +327,7 @@ void main() {
     await tester.tap(find.text('게임 시작'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(RoundSettingsScreen), findsOneWidget);
+    expect(find.byType(GameCategoryScreen), findsOneWidget);
   });
 
   testWidgets('tapping 이전 결과 보기 opens the history screen', (tester) async {

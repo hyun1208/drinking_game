@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_providers.dart';
 import '../game/card_draw_screen.dart';
 import '../game/round_history_screen.dart';
-import '../game/round_settings_screen.dart';
+import '../game/game_category_screen.dart';
 import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
@@ -221,7 +221,7 @@ class _WaitingLobby extends ConsumerWidget {
                 ElevatedButton(
                   onPressed: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => RoundSettingsScreen(code: code)),
+                      MaterialPageRoute(builder: (_) => GameCategoryScreen(code: code)),
                     );
                   },
                   child: const Text('게임 시작'),
