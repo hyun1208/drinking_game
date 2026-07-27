@@ -12,15 +12,25 @@ import 'package:flutter_test/flutter_test.dart';
 // that download "fails", google_fonts logs the error and then lets an
 // internal, unlistened continuation future reject, which flutter_test
 // reports as an uncaught async error unrelated to the test's real
-// assertions. Wrap each test body in its own guarded zone to swallow that
-// expected, benign error. It does not affect assertion results: the
-// TextStyle.fontFamily values these tests check are set synchronously by
-// GoogleFonts.* before any network call is even attempted.
+// assertions. Run the body inside a guarded zone to absorb that expected,
+// benign leak -- but capture any *real* TestFailure the body throws
+// synchronously and rethrow it after the zone call returns, so a genuinely
+// broken assertion still fails the test (runZonedGuarded on its own would
+// silently swallow a synchronous throw from body, including TestFailure).
 void _guardedTest(String description, void Function() body) {
   test(description, () {
+    Object? capturedFailure;
     runZonedGuarded(body, (error, stack) {
-      // Expected: see comment above.
+      if (error is TestFailure) {
+        capturedFailure = error;
+        return;
+      }
+      // Anything else here is the known benign google_fonts leak -- ignore.
     });
+    if (capturedFailure != null) {
+      // ignore: only_throw_errors
+      throw capturedFailure!;
+    }
   });
 }
 
