@@ -72,10 +72,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('🍻', style: TextStyle(fontSize: 48)),
+                        const Text('🎯', style: TextStyle(fontSize: 48)),
                         const SizedBox(height: 16),
                         const Text(
-                          '술게임',
+                          '오늘 술래',
                           style: TextStyle(
                             fontSize: 34,
                             fontWeight: FontWeight.w900,
@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 8),
                         const Text(
-                          '친구들과 함께하는 술자리 게임',
+                          '부어라 마셔라',
                           style: TextStyle(fontSize: 14, color: _kMutedText),
                         ),
                         const SizedBox(height: 32),

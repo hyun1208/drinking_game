@@ -27,4 +27,20 @@ void main() {
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme?.scaffoldBackgroundColor, const Color(0xFF123456));
   });
+
+  testWidgets('uses 오늘 술래 as the app title', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(MockFirebaseAuth()),
+          firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
+        ],
+        child: const DrinkingGameApp(),
+      ),
+    );
+    await tester.pump();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, '오늘 술래');
+  });
 }

@@ -18,7 +18,7 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('술게임'),
+        title: const Text('오늘 술래'),
         actions: [
           IconButton(
             icon: const Icon(Icons.account_circle_rounded, size: 28),

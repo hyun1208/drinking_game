@@ -11,7 +11,7 @@ class DrinkingGameApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(activeThemeDataProvider);
     return MaterialApp(
-      title: '술게임',
+      title: '오늘 술래',
       theme: theme,
       home: const AuthGate(),
     );

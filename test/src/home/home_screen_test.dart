@@ -92,4 +92,16 @@ void main() {
     expect(find.text('선택한 방: 금요일 파티'), findsOneWidget);
     expect(find.text(code), findsOneWidget);
   });
+
+  testWidgets('shows the app name in the app bar', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await createHostProfile(firestore);
+
+    await pumpHome(tester, firestore: firestore, firebaseAuth: firebaseAuth);
+    await tester.pumpAndSettle();
+
+    expect(find.text('오늘 술래'), findsOneWidget);
+  });
 }

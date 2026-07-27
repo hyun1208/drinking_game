@@ -30,4 +30,17 @@ void main() {
 
     expect(find.textContaining('로그인에 실패했습니다'), findsOneWidget);
   });
+
+  testWidgets('shows the app name, tagline, and logo emoji', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [firebaseAuthProvider.overrideWithValue(MockFirebaseAuth())],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+
+    expect(find.text('🎯'), findsOneWidget);
+    expect(find.text('오늘 술래'), findsOneWidget);
+    expect(find.text('부어라 마셔라'), findsOneWidget);
+  });
 }
