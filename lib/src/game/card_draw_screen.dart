@@ -187,6 +187,12 @@ class _PickingViewState extends ConsumerState<_PickingView> {
                             const SnackBar(content: Text('이미 선택된 카드입니다')),
                           );
                         }
+                      } on ParticipantAlreadyPickedException {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('이미 카드를 선택하셨습니다')),
+                          );
+                        }
                       }
                     },
                     child: Card(

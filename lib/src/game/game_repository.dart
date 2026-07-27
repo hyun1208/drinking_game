@@ -17,6 +17,15 @@ class CardAlreadyPickedException implements Exception {
   String toString() => '이미 선택된 카드입니다: $cardId';
 }
 
+class ParticipantAlreadyPickedException implements Exception {
+  ParticipantAlreadyPickedException(this.uid);
+
+  final String uid;
+
+  @override
+  String toString() => '이미 카드를 선택하셨습니다: $uid';
+}
+
 class GameRepository {
   GameRepository({required FirebaseFirestore firestore}) : _firestore = firestore;
 
@@ -133,12 +142,17 @@ class GameRepository {
     required String cardId,
     required String uid,
   }) async {
-    final cardRef = _cardsRef(code).doc(cardId);
-    final snapshot = await cardRef.get();
-    if (snapshot.data()?['pickedByUid'] != null) {
+    final cardsSnapshot = await _cardsRef(code).get();
+    final alreadyPickedByThisUid =
+        cardsSnapshot.docs.any((doc) => doc.data()['pickedByUid'] == uid);
+    if (alreadyPickedByThisUid) {
+      throw ParticipantAlreadyPickedException(uid);
+    }
+    final targetCard = cardsSnapshot.docs.firstWhere((doc) => doc.id == cardId);
+    if (targetCard.data()['pickedByUid'] != null) {
       throw CardAlreadyPickedException(cardId);
     }
-    await cardRef.update({'pickedByUid': uid});
+    await _cardsRef(code).doc(cardId).update({'pickedByUid': uid});
   }
 
   Future<void> resolveRound(String code) async {

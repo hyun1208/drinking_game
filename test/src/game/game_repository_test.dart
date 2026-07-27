@@ -219,6 +219,51 @@ void main() {
         throwsA(isA<CardAlreadyPickedException>()),
       );
     });
+
+    test(
+        'throws ParticipantAlreadyPickedException if the participant already picked a different card',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final roomRepository = RoomRepository(firestore: firestore);
+      final code = await roomRepository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final repository = GameRepository(firestore: firestore);
+      await repository.startGame(
+        code: code,
+        totalRounds: 1,
+        pickTimeLimitSec: 20,
+        allowDuplicateMissions: true,
+      );
+      final cardsSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .get();
+      final firstCardId = cardsSnapshot.docs[0].id;
+      final secondCardId = cardsSnapshot.docs[1].id;
+      await repository.pickCard(code: code, cardId: firstCardId, uid: 'uid-host');
+
+      expect(
+        repository.pickCard(code: code, cardId: secondCardId, uid: 'uid-host'),
+        throwsA(isA<ParticipantAlreadyPickedException>()),
+      );
+
+      final secondCardSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('game')
+          .doc('current')
+          .collection('cards')
+          .doc(secondCardId)
+          .get();
+      expect(secondCardSnapshot.get('pickedByUid'), isNull);
+    });
   });
 
   group('GameRepository resolveRound', () {

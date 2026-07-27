@@ -132,6 +132,42 @@ void main() {
     expect(find.text('이미 선택된 카드입니다'), findsOneWidget);
   });
 
+  testWidgets('tapping a second card after already picking one shows a snackbar', (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final roomRepository = RoomRepository(firestore: firestore);
+    final code = await roomRepository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    final gameRepository = GameRepository(firestore: firestore);
+    await gameRepository.startGame(
+      code: code,
+      totalRounds: 1,
+      pickTimeLimitSec: 20,
+      allowDuplicateMissions: true,
+    );
+    final cardsSnapshot = await firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('game')
+        .doc('current')
+        .collection('cards')
+        .get();
+    await gameRepository.pickCard(code: code, cardId: cardsSnapshot.docs.first.id, uid: 'uid-host');
+
+    await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
+    await tester.tap(find.byIcon(Icons.help_outline));
+    await tester.pump();
+
+    expect(find.text('이미 카드를 선택하셨습니다'), findsOneWidget);
+  });
+
   testWidgets('host client auto-resolves the round once it has already expired', (tester) async {
     final firebaseAuth = MockFirebaseAuth(
       mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
