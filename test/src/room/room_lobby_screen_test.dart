@@ -394,4 +394,42 @@ void main() {
 
     expect(find.byType(RouletteScreen), findsOneWidget);
   });
+
+  testWidgets('heartbeat timer refreshes lastSeenAt and prunes stale participants', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    final guestRef = firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('participants')
+        .doc('uid-guest');
+    await guestRef.update({
+      'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(minutes: 11))),
+    });
+    final hostRef = firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('participants')
+        .doc('uid-host');
+    await hostRef.update({
+      'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(seconds: 25))),
+    });
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    final hostSnapshot = await hostRef.get();
+    final hostLastSeenAt = (hostSnapshot.get('lastSeenAt') as Timestamp).toDate();
+    expect(DateTime.now().difference(hostLastSeenAt), lessThan(const Duration(seconds: 5)));
+    expect((await guestRef.get()).exists, isFalse);
+  });
 }

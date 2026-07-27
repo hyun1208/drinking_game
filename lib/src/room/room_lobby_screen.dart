@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,23 +12,47 @@ import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
 
-class RoomLobbyScreen extends ConsumerWidget {
+class RoomLobbyScreen extends ConsumerStatefulWidget {
   const RoomLobbyScreen({required this.code, super.key});
 
   final String code;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
-    final roomAsync = ref.watch(roomProvider(code));
+  ConsumerState<RoomLobbyScreen> createState() => _RoomLobbyScreenState();
+}
 
-    ref.listen(isRoomParticipantProvider((code, myUid)), (previous, next) {
+class _RoomLobbyScreenState extends ConsumerState<RoomLobbyScreen> {
+  Timer? _heartbeatTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final myUid = ref.read(authStateChangesProvider).value?.uid;
+      if (myUid == null) return;
+      ref.read(roomRepositoryProvider).touchLastSeen(code: widget.code, uid: myUid);
+      ref.read(roomRepositoryProvider).pruneStaleParticipants(code: widget.code);
+    });
+  }
+
+  @override
+  void dispose() {
+    _heartbeatTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
+    final roomAsync = ref.watch(roomProvider(widget.code));
+
+    ref.listen(isRoomParticipantProvider((widget.code, myUid)), (previous, next) {
       if (previous?.value == true && next.value == false) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     });
 
-    ref.listen(roomProvider(code), (previous, next) {
+    ref.listen(roomProvider(widget.code), (previous, next) {
       if (next is AsyncData<Room?> &&
           (next.value == null || next.value?.status == RoomStatus.ended)) {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -41,23 +67,23 @@ class RoomLobbyScreen extends ConsumerWidget {
             return Scaffold(
               appBar: AppBar(
                 automaticallyImplyLeading: false,
-                title: Text('방 코드: $code'),
+                title: Text('방 코드: ${widget.code}'),
               ),
               body: const Center(child: Text('방이 삭제되었습니다.')),
             );
           }
           if (room.status == RoomStatus.playing) {
             if (room.selectedGameType == 'roulette') {
-              return RouletteScreen(code: code, isHost: room.isHost(myUid));
+              return RouletteScreen(code: widget.code, isHost: room.isHost(myUid));
             }
-            return CardDrawScreen(code: code, isHost: room.isHost(myUid));
+            return CardDrawScreen(code: widget.code, isHost: room.isHost(myUid));
           }
           return Scaffold(
             appBar: AppBar(
               automaticallyImplyLeading: false,
               title: Text(room.roomName),
             ),
-            body: _WaitingLobby(code: code, room: room, myUid: myUid),
+            body: _WaitingLobby(code: widget.code, room: room, myUid: myUid),
           );
         },
         loading: () => const Scaffold(
