@@ -117,4 +117,96 @@ void main() {
     expect(find.byType(ProfileScreen), findsNothing);
     expect(find.text('base route'), findsOneWidget);
   });
+
+  testWidgets('shows theme chips and highlights the current selection', (tester) async {
+    final mockUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-1').set({
+      'nickname': 'Tester',
+      'googleDisplayName': 'Tester',
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+      'themeId': 'minimalClean',
+      'isDarkMode': false,
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final minimalChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '미니멀 클린'));
+    expect(minimalChip.selected, isTrue);
+    final neonChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '네온 파티'));
+    expect(neonChip.selected, isFalse);
+  });
+
+  testWidgets('tapping a theme chip updates the saved theme', (tester) async {
+    final mockUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-1').set({
+      'nickname': 'Tester',
+      'googleDisplayName': 'Tester',
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+      'themeId': 'neonParty',
+      'isDarkMode': true,
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '미니멀 클린'));
+    await tester.pumpAndSettle();
+
+    final snapshot = await firestore.collection('users').doc('uid-1').get();
+    expect(snapshot.get('themeId'), 'minimalClean');
+  });
+
+  testWidgets('toggling the dark mode switch updates the saved preference', (tester) async {
+    final mockUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-1').set({
+      'nickname': 'Tester',
+      'googleDisplayName': 'Tester',
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+      'themeId': 'neonParty',
+      'isDarkMode': true,
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    final snapshot = await firestore.collection('users').doc('uid-1').get();
+    expect(snapshot.get('isDarkMode'), isFalse);
+  });
 }

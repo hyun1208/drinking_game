@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
+import '../theme/app_theme_id.dart';
 import 'profile_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -57,6 +58,43 @@ class ProfileScreen extends ConsumerWidget {
                   onPressed: () => _editNickname(context, ref, profile.uid, profile.nickname),
                   child: const Text('닉네임 변경'),
                 ),
+                const SizedBox(height: 16),
+                const Text('테마'),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('네온 파티'),
+                      selected: profile.themeId == AppThemeId.neonParty,
+                      onSelected: (_) => ref.read(profileRepositoryProvider).updateTheme(
+                            uid: profile.uid,
+                            themeId: AppThemeId.neonParty,
+                            isDarkMode: profile.isDarkMode,
+                          ),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('미니멀 클린'),
+                      selected: profile.themeId == AppThemeId.minimalClean,
+                      onSelected: (_) => ref.read(profileRepositoryProvider).updateTheme(
+                            uid: profile.uid,
+                            themeId: AppThemeId.minimalClean,
+                            isDarkMode: profile.isDarkMode,
+                          ),
+                    ),
+                  ],
+                ),
+                SwitchListTile(
+                  title: const Text('다크 모드'),
+                  value: profile.isDarkMode,
+                  onChanged: (value) => ref.read(profileRepositoryProvider).updateTheme(
+                        uid: profile.uid,
+                        themeId: profile.themeId,
+                        isDarkMode: value,
+                      ),
+                ),
+                const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () async {
                     await ref.read(authRepositoryProvider).signOut();
