@@ -50,5 +50,9 @@ TextTheme _buildTextTheme(Color textColor) {
     headlineMedium: GoogleFonts.gaegu(textStyle: base.headlineMedium, fontWeight: FontWeight.bold),
     headlineSmall: GoogleFonts.gaegu(textStyle: base.headlineSmall, fontWeight: FontWeight.bold),
     titleLarge: GoogleFonts.gaegu(textStyle: base.titleLarge, fontWeight: FontWeight.bold),
+    // labelLarge is what Material 3 buttons (ElevatedButton, TextButton,
+    // ChoiceChip, etc.) use for their text by default -- the design spec
+    // calls for the handwriting font on "제목/버튼" (headings AND buttons).
+    labelLarge: GoogleFonts.gaegu(textStyle: base.labelLarge, fontWeight: FontWeight.bold),
   );
 }

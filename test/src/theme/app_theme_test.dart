@@ -17,6 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 // synchronously and rethrow it after the zone call returns, so a genuinely
 // broken assertion still fails the test (runZonedGuarded on its own would
 // silently swallow a synchronous throw from body, including TestFailure).
+// See test/src/theme/theme_providers_test.dart's _readIgnoringFontLoadLeak
+// for the narrower variant needed for an *async* test -- wrapping a whole
+// async body this same way was tried there and found to hang for the full
+// test timeout on a real failure instead of failing fast.
 void _guardedTest(String description, void Function() body) {
   test(description, () {
     Object? capturedFailure;
@@ -78,6 +82,17 @@ void main() {
     expect(theme.textTheme.bodyLarge?.fontFamily, isNotNull);
     expect(
       theme.textTheme.headlineSmall?.fontFamily,
+      isNot(equals(theme.textTheme.bodyLarge?.fontFamily)),
+    );
+  });
+
+  _guardedTest('button text (labelLarge) also uses Gaegu, not the body font', () {
+    final theme = buildAppTheme(themeId: AppThemeId.neonParty, isDark: true);
+
+    expect(theme.textTheme.labelLarge?.fontFamily, isNotNull);
+    expect(theme.textTheme.bodyLarge?.fontFamily, isNotNull);
+    expect(
+      theme.textTheme.labelLarge?.fontFamily,
       isNot(equals(theme.textTheme.bodyLarge?.fontFamily)),
     );
   });
