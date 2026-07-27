@@ -78,7 +78,16 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
           final showingSuspense = _suspenseForRoundIndex == round.roundIndex &&
               (_suspenseTicksRemaining ?? 0) > 0;
           if (showingSuspense) {
-            return const Center(child: Text('두구두구두구...'));
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('🎲', style: TextStyle(fontSize: 48)),
+                  SizedBox(height: 8),
+                  Text('두구두구두구...'),
+                ],
+              ),
+            );
           }
           return _RevealedView(code: widget.code, round: round);
         },
@@ -104,9 +113,10 @@ class _IdleView extends ConsumerWidget {
 
     return Center(
       child: isGameSelector
-          ? ElevatedButton(
+          ? ElevatedButton.icon(
               onPressed: () => ref.read(rouletteRepositoryProvider).spin(code),
-              child: const Text('돌리기'),
+              icon: const Text('🎯', style: TextStyle(fontSize: 20)),
+              label: const Text('돌리기'),
             )
           : const Text('게임선택자가 돌리기를 누르면 시작됩니다.'),
     );
@@ -131,6 +141,7 @@ class _RevealedView extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
+              const Text('🎉', style: TextStyle(fontSize: 40)),
               Text('당첨: ${round.resultNickname}'),
               Text(round.resultMissionText ?? ''),
             ],

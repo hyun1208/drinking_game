@@ -62,6 +62,7 @@ void main() {
     );
 
     expect(find.text('돌리기'), findsOneWidget);
+    expect(find.text('🎯'), findsOneWidget);
   });
 
   testWidgets('idle phase shows waiting text for a non-selector', (tester) async {
@@ -126,6 +127,7 @@ void main() {
     }
 
     expect(find.text('두구두구두구...'), findsOneWidget);
+    expect(find.text('🎲'), findsOneWidget);
     expect(find.textContaining('당첨:'), findsNothing);
 
     await tester.pump(const Duration(seconds: 1));
@@ -133,6 +135,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('당첨: 방장'), findsOneWidget);
+    expect(find.text('🎉'), findsOneWidget);
   });
 
   testWidgets('revealed phase shows 다음 라운드 when more rounds remain', (tester) async {
