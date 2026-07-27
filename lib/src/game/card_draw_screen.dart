@@ -12,6 +12,17 @@ import 'game_repository.dart';
 import 'game_round.dart';
 import 'round_result.dart';
 
+const _cardEmojiByDesignId = <String, String>{
+  'design1': '🍺',
+  'design2': '🎲',
+  'design3': '🃏',
+  'design4': '🥂',
+};
+
+String _cardEmoji(String designId) => _cardEmojiByDesignId[designId] ?? '🎴';
+
+const _revealEmojis = ['🍺', '🎲', '🃏', '🥂', '🎉'];
+
 class CardDrawScreen extends ConsumerStatefulWidget {
   const CardDrawScreen({required this.code, required this.isHost, super.key});
 
@@ -198,10 +209,9 @@ class _PickingViewState extends ConsumerState<_PickingView> {
                     child: Card(
                       color: card.pickedByUid == null ? Colors.indigo : Colors.grey,
                       child: Center(
-                        child: Icon(
-                          card.pickedByUid == null ? Icons.help_outline : Icons.lock,
-                          color: Colors.white,
-                        ),
+                        child: card.pickedByUid == null
+                            ? Text(_cardEmoji(card.designId), style: const TextStyle(fontSize: 40))
+                            : const Icon(Icons.lock, color: Colors.white),
                       ),
                     ),
                   ),
@@ -245,8 +255,15 @@ class _RevealedView extends ConsumerWidget {
             Expanded(
               child: ListView(
                 children: [
-                  for (final entry in entries)
-                    ListTile(title: Text(entry.nickname), subtitle: Text(entry.missionText)),
+                  for (var i = 0; i < entries.length; i++)
+                    ListTile(
+                      leading: Text(
+                        _revealEmojis[i % _revealEmojis.length],
+                        style: const TextStyle(fontSize: 28),
+                      ),
+                      title: Text(entries[i].nickname),
+                      subtitle: Text(entries[i].missionText),
+                    ),
                 ],
               ),
             ),

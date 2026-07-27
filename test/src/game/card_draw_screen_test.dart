@@ -37,6 +37,10 @@ void main() {
     }
   }
 
+  Finder findUnpickedCardEmoji() => find.byWidgetPredicate(
+        (widget) => widget is Text && const {'🍺', '🎲', '🃏', '🥂'}.contains(widget.data),
+      );
+
   Future<void> expireRoundNow(FakeFirebaseFirestore firestore, String code) {
     return firestore
         .collection('rooms')
@@ -68,7 +72,7 @@ void main() {
 
     await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
 
-    expect(find.byIcon(Icons.help_outline), findsNWidgets(2));
+    expect(findUnpickedCardEmoji(), findsNWidgets(2));
   });
 
   testWidgets('tapping an unpicked card marks it picked', (tester) async {
@@ -90,7 +94,7 @@ void main() {
     );
 
     await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
-    await tester.tap(find.byIcon(Icons.help_outline).first);
+    await tester.tap(findUnpickedCardEmoji());
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.lock), findsOneWidget);
@@ -162,7 +166,7 @@ void main() {
     await gameRepository.pickCard(code: code, cardId: cardsSnapshot.docs.first.id, uid: 'uid-host');
 
     await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
-    await tester.tap(find.byIcon(Icons.help_outline));
+    await tester.tap(findUnpickedCardEmoji());
     await tester.pump();
 
     expect(find.text('이미 카드를 선택하셨습니다'), findsOneWidget);
@@ -269,6 +273,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('방장'), findsOneWidget);
+    expect(find.text('🍺'), findsOneWidget);
     expect(find.text('대기실로 돌아가기'), findsOneWidget);
 
     await tester.tap(find.text('대기실로 돌아가기'));
@@ -322,5 +327,31 @@ void main() {
         .doc('current')
         .get();
     expect(gameSnapshot.get('phase'), 'revealed');
+  });
+
+  testWidgets('unpicked cards show a distinct emoji per card design', (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final roomRepository = RoomRepository(firestore: firestore);
+    final code = await roomRepository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    await GameRepository(firestore: firestore).startGame(
+      code: code,
+      totalRounds: 1,
+      pickTimeLimitSec: 20,
+      allowDuplicateMissions: true,
+    );
+
+    await pumpCardDraw(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code, isHost: true);
+
+    expect(find.text('🍺'), findsOneWidget);
+    expect(find.text('🎲'), findsOneWidget);
   });
 }
