@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/profile/profile_repository.dart';
+import 'package:drinking_game/src/theme/app_theme_id.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,6 +76,39 @@ void main() {
       final snapshot = await firestore.collection('users').doc('uid-1').get();
       expect(snapshot.get('nickname'), '새닉네임');
       expect(snapshot.get('googleDisplayName'), 'Gildong Hong');
+    });
+
+    test('createProfileIfNotExists defaults themeId to neonParty and isDarkMode to true', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = ProfileRepository(firestore: firestore);
+
+      await repository.createProfileIfNotExists(
+        uid: 'uid-1',
+        googleDisplayName: 'Gildong Hong',
+      );
+
+      final snapshot = await firestore.collection('users').doc('uid-1').get();
+      expect(snapshot.get('themeId'), 'neonParty');
+      expect(snapshot.get('isDarkMode'), isTrue);
+    });
+
+    test('updateTheme changes themeId and isDarkMode', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = ProfileRepository(firestore: firestore);
+      await repository.createProfileIfNotExists(
+        uid: 'uid-1',
+        googleDisplayName: 'Gildong Hong',
+      );
+
+      await repository.updateTheme(
+        uid: 'uid-1',
+        themeId: AppThemeId.minimalClean,
+        isDarkMode: false,
+      );
+
+      final snapshot = await firestore.collection('users').doc('uid-1').get();
+      expect(snapshot.get('themeId'), 'minimalClean');
+      expect(snapshot.get('isDarkMode'), isFalse);
     });
   });
 }

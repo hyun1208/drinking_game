@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../theme/app_theme_id.dart';
 import 'user_profile.dart';
 
 class ProfileRepository {
@@ -23,6 +24,8 @@ class ProfileRepository {
       'googleDisplayName': googleDisplayName,
       'photoUrl': photoUrl,
       'createdAt': FieldValue.serverTimestamp(),
+      'themeId': AppThemeId.neonParty.name,
+      'isDarkMode': true,
     });
   }
 
@@ -35,5 +38,16 @@ class ProfileRepository {
 
   Future<void> updateNickname({required String uid, required String nickname}) {
     return _users.doc(uid).update({'nickname': nickname});
+  }
+
+  Future<void> updateTheme({
+    required String uid,
+    required AppThemeId themeId,
+    required bool isDarkMode,
+  }) {
+    return _users.doc(uid).update({
+      'themeId': themeId.name,
+      'isDarkMode': isDarkMode,
+    });
   }
 }

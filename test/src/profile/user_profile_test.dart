@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/profile/user_profile.dart';
+import 'package:drinking_game/src/theme/app_theme_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -32,5 +33,35 @@ void main() {
     final profile = UserProfile.fromMap('uid-1', map);
 
     expect(profile.photoUrl, isNull);
+  });
+
+  test('fromMap parses themeId and isDarkMode', () {
+    final map = {
+      'nickname': '홍길동',
+      'googleDisplayName': 'Gildong Hong',
+      'photoUrl': null,
+      'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+      'themeId': 'minimalClean',
+      'isDarkMode': false,
+    };
+
+    final profile = UserProfile.fromMap('uid-1', map);
+
+    expect(profile.themeId, AppThemeId.minimalClean);
+    expect(profile.isDarkMode, isFalse);
+  });
+
+  test('fromMap defaults to neonParty dark when themeId/isDarkMode are absent', () {
+    final map = {
+      'nickname': '홍길동',
+      'googleDisplayName': 'Gildong Hong',
+      'photoUrl': null,
+      'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+    };
+
+    final profile = UserProfile.fromMap('uid-1', map);
+
+    expect(profile.themeId, AppThemeId.neonParty);
+    expect(profile.isDarkMode, isTrue);
   });
 }

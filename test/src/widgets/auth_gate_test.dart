@@ -2,6 +2,7 @@ import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/profile/profile_repository.dart';
 import 'package:drinking_game/src/profile/user_profile.dart';
+import 'package:drinking_game/src/theme/app_theme_id.dart';
 import 'package:drinking_game/src/widgets/auth_gate.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -27,6 +28,13 @@ class _ThrowingProfileRepository implements ProfileRepository {
 
   @override
   Future<void> updateNickname({required String uid, required String nickname}) async {}
+
+  @override
+  Future<void> updateTheme({
+    required String uid,
+    required AppThemeId themeId,
+    required bool isDarkMode,
+  }) async {}
 }
 
 void main() {
