@@ -39,6 +39,7 @@ void main() {
           .get();
       expect(hostParticipant.exists, isTrue);
       expect(hostParticipant.get('nickname'), '방장');
+      expect(hostParticipant.get('lastSeenAt'), isNotNull);
     });
 
     test('createRoom stores the given password', () async {
@@ -377,6 +378,156 @@ void main() {
 
       roomSnapshot = await firestore.collection('rooms').doc(code).get();
       expect(roomSnapshot.get('customMissions'), isEmpty);
+    });
+  });
+
+  group('RoomRepository heartbeat and pruning', () {
+    test('createRoom and joinRoom both set an initial lastSeenAt for participants', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+
+      final hostSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-host')
+          .get();
+      final guestSnapshot = await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest')
+          .get();
+      expect(hostSnapshot.get('lastSeenAt'), isNotNull);
+      expect(guestSnapshot.get('lastSeenAt'), isNotNull);
+    });
+
+    test('touchLastSeen updates the participant lastSeenAt timestamp', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      final participantRef = firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-host');
+      await participantRef.update({
+        'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(minutes: 5))),
+      });
+
+      await repository.touchLastSeen(code: code, uid: 'uid-host');
+
+      final snapshot = await participantRef.get();
+      final lastSeenAt = (snapshot.get('lastSeenAt') as Timestamp).toDate();
+      expect(DateTime.now().difference(lastSeenAt), lessThan(const Duration(minutes: 1)));
+    });
+
+    test('pruneStaleParticipants leaves a participant with no lastSeenAt untouched', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final guestRef = firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest');
+      await guestRef.update({'lastSeenAt': FieldValue.delete()});
+
+      await repository.pruneStaleParticipants(code: code);
+
+      expect((await guestRef.get()).exists, isTrue);
+    });
+
+    test('pruneStaleParticipants removes a non-host participant stale for more than 10 minutes',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final guestRef = firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest');
+      await guestRef.update({
+        'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(minutes: 11))),
+      });
+
+      await repository.pruneStaleParticipants(code: code);
+
+      expect((await guestRef.get()).exists, isFalse);
+      final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.exists, isTrue);
+    });
+
+    test(
+        'pruneStaleParticipants reclaims gameSelectorUid to the host when the selector goes stale',
+        () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      await repository.delegateGameSelector(code: code, gameSelectorUid: 'uid-guest');
+      final guestRef = firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest');
+      await guestRef.update({
+        'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(minutes: 11))),
+      });
+
+      await repository.pruneStaleParticipants(code: code);
+
+      final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('gameSelectorUid'), 'uid-host');
+    });
+
+    test('pruneStaleParticipants deletes the whole room when the host goes stale', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+      final hostRef = firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-host');
+      await hostRef.update({
+        'lastSeenAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(minutes: 11))),
+      });
+
+      await repository.pruneStaleParticipants(code: code);
+
+      final roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.exists, isFalse);
     });
   });
 }

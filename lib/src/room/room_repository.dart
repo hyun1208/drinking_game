@@ -77,6 +77,7 @@ class RoomRepository {
     batch.set(roomRef.collection('participants').doc(hostUid), {
       'nickname': hostNickname,
       'joinedAt': FieldValue.serverTimestamp(),
+      'lastSeenAt': FieldValue.serverTimestamp(),
     });
     await batch.commit();
     return code;
@@ -105,6 +106,7 @@ class RoomRepository {
     batch.set(roomRef.collection('participants').doc(uid), {
       'nickname': nickname,
       'joinedAt': FieldValue.serverTimestamp(),
+      'lastSeenAt': FieldValue.serverTimestamp(),
     });
     _touchActivity(batch, roomRef);
     await batch.commit();
@@ -200,6 +202,55 @@ class RoomRepository {
     await _rooms.doc(code).update({
       'customMissions': FieldValue.arrayUnion([missionText]),
     });
+  }
+
+  static const _staleThreshold = Duration(minutes: 10);
+
+  Future<void> touchLastSeen({required String code, required String uid}) async {
+    await _rooms.doc(code).collection('participants').doc(uid).update({
+      'lastSeenAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  bool _isStale(QueryDocumentSnapshot<Map<String, dynamic>> participant) {
+    final lastSeenAt = participant.data()['lastSeenAt'] as Timestamp?;
+    if (lastSeenAt == null) return false;
+    return DateTime.now().difference(lastSeenAt.toDate()) > _staleThreshold;
+  }
+
+  Future<void> pruneStaleParticipants({required String code}) async {
+    final roomRef = _rooms.doc(code);
+    final roomSnapshot = await roomRef.get();
+    if (!roomSnapshot.exists) return;
+    final hostUid = roomSnapshot.get('hostUid') as String;
+    final gameSelectorUid = roomSnapshot.get('gameSelectorUid') as String;
+
+    final participantsSnapshot = await roomRef.collection('participants').get();
+    QueryDocumentSnapshot<Map<String, dynamic>>? hostParticipant;
+    for (final doc in participantsSnapshot.docs) {
+      if (doc.id == hostUid) {
+        hostParticipant = doc;
+        break;
+      }
+    }
+
+    final hostIsStale = hostParticipant == null || _isStale(hostParticipant);
+    if (hostIsStale) {
+      await deleteRoom(code: code);
+      return;
+    }
+
+    final staleDocs = participantsSnapshot.docs.where(_isStale).toList();
+    if (staleDocs.isEmpty) return;
+
+    final batch = _firestore.batch();
+    for (final doc in staleDocs) {
+      batch.delete(doc.reference);
+    }
+    if (staleDocs.any((doc) => doc.id == gameSelectorUid)) {
+      batch.update(roomRef, {'gameSelectorUid': hostUid});
+    }
+    await batch.commit();
   }
 
   Future<void> removeCustomMission({required String code, required String missionText}) async {
