@@ -11,6 +11,8 @@ class MissionChecklist extends StatelessWidget {
     required this.onRemoveCustomMission,
     required this.customMissionController,
     required this.onAddCustomMission,
+    this.title = '미션 선택',
+    this.hintText = '새 미션 문구',
     super.key,
   });
 
@@ -23,6 +25,8 @@ class MissionChecklist extends StatelessWidget {
   final void Function(String mission) onRemoveCustomMission;
   final TextEditingController customMissionController;
   final VoidCallback onAddCustomMission;
+  final String title;
+  final String hintText;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +34,7 @@ class MissionChecklist extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('미션 선택'),
+            Text(title),
             const Spacer(),
             TextButton(onPressed: onSelectAll, child: const Text('전체 선택')),
             TextButton(onPressed: onDeselectAll, child: const Text('전체 취소')),
@@ -67,7 +71,7 @@ class MissionChecklist extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: customMissionController,
-                decoration: const InputDecoration(labelText: '새 미션 문구'),
+                decoration: InputDecoration(labelText: hintText),
               ),
             ),
             TextButton(onPressed: onAddCustomMission, child: const Text('추가')),
