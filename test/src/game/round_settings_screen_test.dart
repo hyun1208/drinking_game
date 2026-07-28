@@ -2,6 +2,7 @@ import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/default_missions.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/game/round_settings_screen.dart';
+import 'package:drinking_game/src/room/room_lobby_screen.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -293,5 +294,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('미션을 하나 이상 선택해주세요.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'starting the game from 3 levels deep pops all the way back to the named room-lobby route',
+      (tester) async {
+    final firestore = FakeFirebaseFirestore();
+    final code = await RoomRepository(firestore: firestore).createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(firebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: MaterialApp(
+          initialRoute: roomLobbyRouteName,
+          routes: {
+            roomLobbyRouteName: (_) => const Scaffold(body: Text('room-lobby-placeholder')),
+          },
+        ),
+      ),
+    );
+
+    Navigator.of(tester.element(find.text('room-lobby-placeholder'))).push(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('category-placeholder'))),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('category-placeholder'))).push(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('type-placeholder'))),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('type-placeholder'))).push(
+      MaterialPageRoute(builder: (_) => RoundSettingsScreen(code: code)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('시작'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('room-lobby-placeholder'), findsOneWidget);
+    expect(find.text('category-placeholder'), findsNothing);
+    expect(find.text('type-placeholder'), findsNothing);
   });
 }

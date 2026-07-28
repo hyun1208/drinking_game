@@ -51,7 +51,10 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           );
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => RoomLobbyScreen(code: code)),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: roomLobbyRouteName),
+            builder: (_) => RoomLobbyScreen(code: code),
+          ),
         );
       }
     } catch (e) {

@@ -12,6 +12,8 @@ import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
 
+const roomLobbyRouteName = 'room-lobby';
+
 class RoomLobbyScreen extends ConsumerStatefulWidget {
   const RoomLobbyScreen({required this.code, super.key});
 

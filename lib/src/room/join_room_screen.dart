@@ -50,7 +50,10 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
           );
       if (mounted) {
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => RoomLobbyScreen(code: code)),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: roomLobbyRouteName),
+            builder: (_) => RoomLobbyScreen(code: code),
+          ),
         );
       }
     } on RoomNotFoundException catch (e) {

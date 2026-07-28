@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../room/room_lobby_screen.dart';
 import '../room/room_providers.dart';
 import 'default_missions.dart';
 import 'game_providers.dart';
@@ -78,7 +79,7 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
             allowDuplicateMissions: _allowDuplicateMissions,
             missionPool: _selectedMissions.toList(),
           );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).popUntil(ModalRoute.withName(roomLobbyRouteName));
     } catch (e) {
       debugPrint('RoundSettingsScreen startGame error: $e');
       setState(() => _errorMessage = e.toString());
