@@ -23,24 +23,39 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
   Timer? _suspenseTimer;
   int? _suspenseTicksRemaining;
   int? _suspenseForRoundIndex;
+  Timer? _spinCycleTimer;
+  String? _spinDisplayName;
 
   @override
   void dispose() {
     _suspenseTimer?.cancel();
+    _spinCycleTimer?.cancel();
     super.dispose();
   }
 
-  void _startSuspense(int roundIndex) {
+  void _startSuspense(int roundIndex, String winnerNickname, List<String> candidateNicknames) {
     if (_suspenseForRoundIndex == roundIndex) return;
     _suspenseTimer?.cancel();
+    _spinCycleTimer?.cancel();
     _suspenseForRoundIndex = roundIndex;
     _suspenseTicksRemaining = 2;
+
+    final names = candidateNicknames.isEmpty ? [winnerNickname] : candidateNicknames;
+    var cycleIndex = 0;
+    _spinDisplayName = names[cycleIndex];
+    _spinCycleTimer = Timer.periodic(const Duration(milliseconds: 150), (_) {
+      cycleIndex = (cycleIndex + 1) % names.length;
+      setState(() => _spinDisplayName = names[cycleIndex]);
+    });
+
     _suspenseTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
         _suspenseTicksRemaining = (_suspenseTicksRemaining ?? 0) - 1;
       });
       if (_suspenseTicksRemaining! <= 0) {
         _suspenseTimer?.cancel();
+        _spinCycleTimer?.cancel();
+        setState(() => _spinDisplayName = winnerNickname);
       }
     });
   }
@@ -51,8 +66,10 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
 
     ref.listen(rouletteRoundProvider(widget.code), (previous, next) {
       final round = next.value;
-      if (round != null && round.phase == RoulettePhase.revealed) {
-        _startSuspense(round.roundIndex);
+      if (round != null && round.phase == RoulettePhase.revealed && round.resultNickname != null) {
+        final participants = ref.read(roomParticipantsProvider(widget.code)).value ?? const [];
+        final candidateNicknames = participants.map((p) => p.nickname).toList();
+        _startSuspense(round.roundIndex, round.resultNickname!, candidateNicknames);
       }
     });
 
@@ -72,24 +89,45 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
       body: roundAsync.when(
         data: (round) {
           if (round == null) return const Center(child: CircularProgressIndicator());
+
+          final Widget child;
+          final String childKey;
           if (round.phase == RoulettePhase.idle) {
-            return _IdleView(code: widget.code);
+            child = _IdleView(code: widget.code);
+            childKey = 'idle';
+          } else {
+            final showingSuspense = _suspenseForRoundIndex == round.roundIndex &&
+                (_suspenseTicksRemaining ?? 0) > 0;
+            if (showingSuspense) {
+              child = Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('🎲', style: TextStyle(fontSize: 48)),
+                    const SizedBox(height: 8),
+                    const Text('두구두구두구...'),
+                    const SizedBox(height: 16),
+                    if (_spinDisplayName != null)
+                      Text(
+                        _spinDisplayName!,
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                      ),
+                  ],
+                ),
+              );
+              childKey = 'suspense-${round.roundIndex}';
+            } else {
+              child = _RevealedView(code: widget.code, round: round);
+              childKey = 'revealed-${round.roundIndex}';
+            }
           }
-          final showingSuspense = _suspenseForRoundIndex == round.roundIndex &&
-              (_suspenseTicksRemaining ?? 0) > 0;
-          if (showingSuspense) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('🎲', style: TextStyle(fontSize: 48)),
-                  SizedBox(height: 8),
-                  Text('두구두구두구...'),
-                ],
-              ),
-            );
-          }
-          return _RevealedView(code: widget.code, round: round);
+
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            switchInCurve: Curves.easeInOut,
+            switchOutCurve: Curves.easeInOut,
+            child: KeyedSubtree(key: ValueKey(childKey), child: child),
+          );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) {

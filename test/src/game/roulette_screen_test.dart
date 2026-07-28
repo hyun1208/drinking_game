@@ -213,4 +213,56 @@ void main() {
     final roomSnapshot = await firestore.collection('rooms').doc(code).get();
     expect(roomSnapshot.get('status'), 'waiting');
   });
+
+  testWidgets('suspense phase shows a spinning name that settles on the actual winner',
+      (tester) async {
+    final firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(uid: 'uid-host', displayName: 'Host'),
+      signedIn: true,
+    );
+    final firestore = FakeFirebaseFirestore();
+    final roomRepository = RoomRepository(firestore: firestore);
+    final code = await roomRepository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await roomRepository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자');
+    await RouletteRepository(firestore: firestore).startGame(
+      code: code,
+      totalRounds: 1,
+      mode: RouletteMode.personOnly,
+    );
+
+    await pumpRoulette(
+      tester,
+      firestore: firestore,
+      firebaseAuth: firebaseAuth,
+      code: code,
+      isHost: true,
+    );
+
+    await tester.tap(find.text('돌리기'));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+
+    final showingHost = find.text('방장').evaluate().isNotEmpty;
+    final showingGuest = find.text('참가자').evaluate().isNotEmpty;
+    expect(showingHost || showingGuest, isTrue);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    final gameSnapshot = await firestore
+        .collection('rooms')
+        .doc(code)
+        .collection('game')
+        .doc('current')
+        .get();
+    final winnerNickname = gameSnapshot.get('resultNickname') as String;
+
+    expect(find.text('당첨: $winnerNickname'), findsOneWidget);
+  });
 }
