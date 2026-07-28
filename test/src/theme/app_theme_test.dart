@@ -96,4 +96,28 @@ void main() {
       isNot(equals(theme.textTheme.bodyLarge?.fontFamily)),
     );
   });
+
+  _guardedTest(
+      'elevated buttons use the primary color for guaranteed contrast, not the auto-derived surface color',
+      () {
+    for (final themeId in AppThemeId.values) {
+      for (final isDark in [true, false]) {
+        final theme = buildAppTheme(themeId: themeId, isDark: isDark);
+        final style = theme.elevatedButtonTheme.style;
+        final reason = 'themeId=$themeId isDark=$isDark';
+
+        expect(style, isNotNull, reason: reason);
+        expect(
+          style!.backgroundColor?.resolve(<WidgetState>{}),
+          theme.colorScheme.primary,
+          reason: reason,
+        );
+        expect(
+          style.foregroundColor?.resolve(<WidgetState>{}),
+          theme.colorScheme.onPrimary,
+          reason: reason,
+        );
+      }
+    }
+  });
 }
