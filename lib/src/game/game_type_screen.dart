@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/round_settings_screen.dart';
+import 'choseong_settings_screen.dart';
 import 'game_catalog.dart';
 import 'roulette_settings_screen.dart';
 
@@ -27,9 +28,15 @@ class GameTypeScreen extends StatelessWidget {
                   ? () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => gameType.id == 'roulette'
-                              ? RouletteSettingsScreen(code: code)
-                              : RoundSettingsScreen(code: code),
+                          builder: (_) {
+                            if (gameType.id == 'roulette') {
+                              return RouletteSettingsScreen(code: code);
+                            }
+                            if (gameType.id == 'choseong') {
+                              return ChoseongSettingsScreen(code: code);
+                            }
+                            return RoundSettingsScreen(code: code);
+                          },
                         ),
                       );
                     }

@@ -24,7 +24,13 @@ const gameCatalog = <GameCategory>[
       GameTypeInfo(id: 'cardDraw', label: '카드 뽑기', available: true),
     ],
   ),
-  GameCategory(id: 'talkGuess', label: '말하기·맞추기', gameTypes: []),
+  GameCategory(
+    id: 'talkGuess',
+    label: '말하기·맞추기',
+    gameTypes: [
+      GameTypeInfo(id: 'choseong', label: '훈민정음', available: true),
+    ],
+  ),
   GameCategory(id: 'reaction', label: '반응·순발력', gameTypes: []),
   GameCategory(
     id: 'roulette',

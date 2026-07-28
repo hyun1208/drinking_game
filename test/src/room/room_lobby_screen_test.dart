@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drinking_game/src/auth/auth_providers.dart';
 import 'package:drinking_game/src/game/card_draw_screen.dart';
+import 'package:drinking_game/src/game/choseong_repository.dart';
+import 'package:drinking_game/src/game/choseong_screen.dart';
 import 'package:drinking_game/src/game/game_repository.dart';
 import 'package:drinking_game/src/game/roulette_repository.dart';
 import 'package:drinking_game/src/game/roulette_round.dart';
@@ -393,6 +395,28 @@ void main() {
     await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
 
     expect(find.byType(RouletteScreen), findsOneWidget);
+  });
+
+  testWidgets('playing status with choseong selectedGameType shows ChoseongScreen',
+      (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await ChoseongRepository(firestore: firestore).startGame(
+      code: code,
+      totalRounds: 1,
+      guessTimeLimitSec: 20,
+    );
+
+    await pumpLobby(tester, firestore: firestore, firebaseAuth: firebaseAuth, code: code);
+
+    expect(find.byType(ChoseongScreen), findsOneWidget);
   });
 
   testWidgets('heartbeat timer refreshes lastSeenAt and prunes stale participants', (tester) async {
