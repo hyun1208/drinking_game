@@ -27,6 +27,7 @@ void main() {
       expect(roomSnapshot.get('selectedGameType'), 'cardDraw');
       expect(roomSnapshot.get('password'), isNull);
       expect(roomSnapshot.get('customMissions'), <String>[]);
+      expect(roomSnapshot.get('customWords'), <String>[]);
       final expiresAt = (roomSnapshot.get('expiresAt') as Timestamp).toDate();
       expect(expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 55))), isTrue);
       expect(expiresAt.isBefore(DateTime.now().add(const Duration(hours: 1, minutes: 5))), isTrue);
@@ -378,6 +379,28 @@ void main() {
 
       roomSnapshot = await firestore.collection('rooms').doc(code).get();
       expect(roomSnapshot.get('customMissions'), isEmpty);
+    });
+  });
+
+  group('RoomRepository custom words', () {
+    test('addCustomWord adds a word and removeCustomWord removes it', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+
+      await repository.addCustomWord(code: code, word: '삼겹살');
+
+      var roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('customWords'), ['삼겹살']);
+
+      await repository.removeCustomWord(code: code, word: '삼겹살');
+
+      roomSnapshot = await firestore.collection('rooms').doc(code).get();
+      expect(roomSnapshot.get('customWords'), isEmpty);
     });
   });
 

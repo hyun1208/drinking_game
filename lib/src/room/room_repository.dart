@@ -73,6 +73,7 @@ class RoomRepository {
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
       'password': password,
       'customMissions': <String>[],
+      'customWords': <String>[],
     });
     batch.set(roomRef.collection('participants').doc(hostUid), {
       'nickname': hostNickname,
@@ -204,6 +205,12 @@ class RoomRepository {
     });
   }
 
+  Future<void> addCustomWord({required String code, required String word}) async {
+    await _rooms.doc(code).update({
+      'customWords': FieldValue.arrayUnion([word]),
+    });
+  }
+
   static const _staleThreshold = Duration(minutes: 10);
 
   Future<void> touchLastSeen({required String code, required String uid}) async {
@@ -256,6 +263,12 @@ class RoomRepository {
   Future<void> removeCustomMission({required String code, required String missionText}) async {
     await _rooms.doc(code).update({
       'customMissions': FieldValue.arrayRemove([missionText]),
+    });
+  }
+
+  Future<void> removeCustomWord({required String code, required String word}) async {
+    await _rooms.doc(code).update({
+      'customWords': FieldValue.arrayRemove([word]),
     });
   }
 }

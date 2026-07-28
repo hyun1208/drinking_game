@@ -16,6 +16,7 @@ class Room {
     required this.pickTimeLimitSec,
     required this.hasPassword,
     required this.customMissions,
+    required this.customWords,
   });
 
   final String code;
@@ -30,6 +31,7 @@ class Room {
   final int pickTimeLimitSec;
   final bool hasPassword;
   final List<String> customMissions;
+  final List<String> customWords;
 
   bool isHost(String uid) => hostUid == uid;
 
@@ -49,6 +51,7 @@ class Room {
       pickTimeLimitSec: roundSettings['pickTimeLimitSec'] as int,
       hasPassword: password != null && password.isNotEmpty,
       customMissions: (map['customMissions'] as List<dynamic>?)?.cast<String>() ?? [],
+      customWords: (map['customWords'] as List<dynamic>?)?.cast<String>() ?? [],
     );
   }
 }

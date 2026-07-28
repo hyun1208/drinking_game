@@ -117,4 +117,43 @@ void main() {
       expect(room.customMissions, isEmpty);
     });
   });
+
+  group('Room.customWords', () {
+    test('fromMap parses customWords when present', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
+        'customWords': ['삼겹살'],
+      });
+
+      expect(room.customWords, ['삼겹살']);
+    });
+
+    test('fromMap defaults customWords to an empty list when absent', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
+      });
+
+      expect(room.customWords, isEmpty);
+    });
+  });
 }
