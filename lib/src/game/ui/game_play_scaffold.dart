@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../game_play_mode.dart';
 import '../game_rules_actions.dart';
+import 'game_description_bar.dart';
 
-/// Shared shell for play screens: title, in-play manual, host end-game action.
+/// Shared shell for play screens: title, description, manual, host return-to-lobby.
 class GamePlayScaffold extends StatelessWidget {
   const GamePlayScaffold({
     required this.gameId,
@@ -11,6 +12,7 @@ class GamePlayScaffold extends StatelessWidget {
     required this.isHost,
     required this.onEndGame,
     required this.body,
+    this.showDescription = true,
     super.key,
   });
 
@@ -19,6 +21,7 @@ class GamePlayScaffold extends StatelessWidget {
   final bool isHost;
   final VoidCallback onEndGame;
   final Widget body;
+  final bool showDescription;
 
   @override
   Widget build(BuildContext context) {
@@ -35,12 +38,35 @@ class GamePlayScaffold extends StatelessWidget {
           ),
           if (isHost)
             TextButton(
-              onPressed: onEndGame,
-              child: const Text('게임 종료'),
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    content: const Text('게임을 중단하고 대기실로 돌아갈까요?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('취소'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('확인'),
+                      ),
+                    ],
+                  ),
+                );
+                if (confirmed == true) onEndGame();
+              },
+              child: const Text('대기실로'),
             ),
         ],
       ),
-      body: body,
+      body: Column(
+        children: [
+          if (showDescription) GameDescriptionBar(gameId: gameId),
+          Expanded(child: body),
+        ],
+      ),
     );
   }
 }
