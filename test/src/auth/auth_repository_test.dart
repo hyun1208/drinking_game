@@ -1,4 +1,5 @@
 import 'package:drinking_game/src/auth/auth_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,11 +33,24 @@ void main() {
       expect(repository.currentUser, isNull);
     });
 
-    test('signInWithGoogle throws UnsupportedError outside the web platform', () {
-      final mockFirebaseAuth = MockFirebaseAuth();
-      final repository = AuthRepository(firebaseAuth: mockFirebaseAuth);
+    test('signInWithGoogle on non-web uses mobileGoogleSignIn when provided', () async {
+      final mockUser = MockUser(uid: 'uid-mobile', displayName: 'Mobile');
+      final mockFirebaseAuth = MockFirebaseAuth(mockUser: mockUser);
+      var called = false;
+      final repository = AuthRepository(
+        firebaseAuth: mockFirebaseAuth,
+        mobileGoogleSignIn: (auth) async {
+          called = true;
+          return auth.signInWithCredential(
+            GoogleAuthProvider.credential(idToken: 'test-id-token'),
+          );
+        },
+      );
 
-      expect(repository.signInWithGoogle(), throwsA(isA<UnsupportedError>()));
+      final credential = await repository.signInWithGoogle();
+
+      expect(called, isTrue);
+      expect(credential.user?.uid, 'uid-mobile');
     });
   });
 }

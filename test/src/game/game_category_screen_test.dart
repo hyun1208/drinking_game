@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('shows all 4 categories, with 1 marked 준비중', (tester) async {
+  testWidgets('shows all 4 categories as available', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: GameCategoryScreen(code: '123456')),
     );
@@ -13,10 +13,10 @@ void main() {
     expect(find.text('말하기·맞추기'), findsOneWidget);
     expect(find.text('반응·순발력'), findsOneWidget);
     expect(find.text('회전·룰렛배정'), findsOneWidget);
-    expect(find.text('준비중'), findsNWidgets(1));
+    expect(find.text('준비중'), findsNothing);
   });
 
-  testWidgets('tapping an unavailable category does nothing', (tester) async {
+  testWidgets('tapping 반응·순발력 opens the game type screen', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: GameCategoryScreen(code: '123456')),
     );
@@ -24,7 +24,8 @@ void main() {
     await tester.tap(find.text('반응·순발력'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(GameTypeScreen), findsNothing);
+    expect(find.byType(GameTypeScreen), findsOneWidget);
+    expect(find.text('31 게임'), findsOneWidget);
   });
 
   testWidgets('tapping 카드게임 opens the game type screen', (tester) async {

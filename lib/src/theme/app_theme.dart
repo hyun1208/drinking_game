@@ -54,6 +54,9 @@ ElevatedButtonThemeData _buildElevatedButtonTheme(ColorScheme colorScheme) {
     style: ElevatedButton.styleFrom(
       backgroundColor: colorScheme.primary,
       foregroundColor: colorScheme.onPrimary,
+      minimumSize: const Size.fromHeight(48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: GoogleFonts.gaegu(fontWeight: FontWeight.bold, fontSize: 18),
     ),
   );
 }

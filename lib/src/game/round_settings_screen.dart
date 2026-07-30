@@ -5,6 +5,7 @@ import '../room/room_lobby_screen.dart';
 import '../room/room_providers.dart';
 import 'default_missions.dart';
 import 'game_providers.dart';
+import 'game_rules_actions.dart';
 import 'mission_checklist.dart';
 
 class RoundSettingsScreen extends ConsumerStatefulWidget {
@@ -96,7 +97,14 @@ class _RoundSettingsScreenState extends ConsumerState<RoundSettingsScreen> {
     final allMissions = [...customMissions, ...defaultMissions];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('게임 설정')),
+      appBar: AppBar(
+        title: const Text('게임 설정'),
+        actions: gameRulesAppBarActions(
+          context: context,
+          gameId: 'cardDraw',
+          title: '카드 뽑기',
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

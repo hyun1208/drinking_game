@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../room/room_lobby_screen.dart';
 import '../room/room_providers.dart';
 import 'default_missions.dart';
+import 'game_rules_actions.dart';
 import 'mission_checklist.dart';
 import 'roulette_providers.dart';
 import 'roulette_round.dart';
@@ -92,7 +93,14 @@ class _RouletteSettingsScreenState extends ConsumerState<RouletteSettingsScreen>
     final allMissions = [...customMissions, ...defaultMissions];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('룰렛 설정')),
+      appBar: AppBar(
+        title: const Text('룰렛 설정'),
+        actions: gameRulesAppBarActions(
+          context: context,
+          gameId: 'roulette',
+          title: '룰렛',
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

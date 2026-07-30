@@ -1,11 +1,11 @@
 {
-    "name": "drinking_game",
-    "short_name": "drinking_game",
+    "name": "오늘 술래",
+    "short_name": "오늘 술래",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#131018",
+    "theme_color": "#FF3EA5",
+    "description": "친구들과 함께하는 술자리 파티 게임",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

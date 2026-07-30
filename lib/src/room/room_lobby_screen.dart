@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
-import '../game/card_draw_screen.dart';
-import '../game/choseong_screen.dart';
-import '../game/roulette_screen.dart';
-import '../game/round_history_screen.dart';
 import '../game/game_category_screen.dart';
+import '../game/game_screen_router.dart';
+import '../game/round_history_screen.dart';
 import 'participant.dart';
 import 'room.dart';
 import 'room_providers.dart';
@@ -76,13 +74,11 @@ class _RoomLobbyScreenState extends ConsumerState<RoomLobbyScreen> {
             );
           }
           if (room.status == RoomStatus.playing) {
-            if (room.selectedGameType == 'roulette') {
-              return RouletteScreen(code: widget.code, isHost: room.isHost(myUid));
-            }
-            if (room.selectedGameType == 'choseong') {
-              return ChoseongScreen(code: widget.code, isHost: room.isHost(myUid));
-            }
-            return CardDrawScreen(code: widget.code, isHost: room.isHost(myUid));
+            return buildGameScreen(
+              gameType: room.selectedGameType,
+              code: widget.code,
+              isHost: room.isHost(myUid),
+            );
           }
           return Scaffold(
             appBar: AppBar(

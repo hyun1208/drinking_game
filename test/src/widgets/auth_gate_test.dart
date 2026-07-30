@@ -72,7 +72,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('환영합니다'), findsOneWidget);
+    expect(find.textContaining('오늘 한잔'), findsOneWidget);
     final snapshot = await firestore.collection('users').doc('uid-1').get();
     expect(snapshot.exists, isTrue);
     expect(snapshot.get('nickname'), 'Tester');
@@ -96,7 +96,7 @@ void main() {
 
     expect(find.textContaining('프로필 생성'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
-    expect(find.text('환영합니다'), findsNothing);
+    expect(find.textContaining('오늘 한잔'), findsNothing);
     expect(throwingRepository.createAttempts, 1);
 
     await tester.tap(find.text('다시 시도'));

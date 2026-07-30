@@ -5,6 +5,7 @@ import '../room/room_lobby_screen.dart';
 import '../room/room_providers.dart';
 import 'choseong_providers.dart';
 import 'default_choseong_words.dart';
+import 'game_rules_actions.dart';
 import 'mission_checklist.dart';
 
 class ChoseongSettingsScreen extends ConsumerStatefulWidget {
@@ -89,7 +90,14 @@ class _ChoseongSettingsScreenState extends ConsumerState<ChoseongSettingsScreen>
     final allWords = [...customWords, ...defaultChoseongWords];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('훈민정음 설정')),
+      appBar: AppBar(
+        title: const Text('훈민정음 설정'),
+        actions: gameRulesAppBarActions(
+          context: context,
+          gameId: 'choseong',
+          title: '훈민정음',
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

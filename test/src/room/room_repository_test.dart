@@ -43,7 +43,7 @@ void main() {
       expect(hostParticipant.get('lastSeenAt'), isNotNull);
     });
 
-    test('createRoom stores the given password', () async {
+    test('createRoom stores a hashed password, not plaintext', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);
 
@@ -55,7 +55,9 @@ void main() {
       );
 
       final roomSnapshot = await firestore.collection('rooms').doc(code).get();
-      expect(roomSnapshot.get('password'), '1234');
+      final stored = roomSnapshot.get('password') as String;
+      expect(stored, isNot('1234'));
+      expect(stored, startsWith('v1\$'));
     });
 
     test('createRoom generates a distinct code for each room', () async {
@@ -138,6 +140,41 @@ void main() {
         repository.joinRoom(code: code, uid: 'uid-guest', nickname: '참가자'),
         throwsA(isA<RoomPasswordIncorrectException>()),
       );
+    });
+
+    test('joinRoom accepts legacy plaintext passwords', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      await firestore.collection('rooms').doc('111111').set({
+        'hostUid': 'uid-host',
+        'code': '111111',
+        'roomName': '레거시',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.now(),
+        'lastActivityAt': Timestamp.now(),
+        'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': 'legacy-pw',
+        'customMissions': <String>[],
+        'customWords': <String>[],
+      });
+
+      await repository.joinRoom(
+        code: '111111',
+        uid: 'uid-guest',
+        nickname: '참가자',
+        password: 'legacy-pw',
+      );
+
+      final participant = await firestore
+          .collection('rooms')
+          .doc('111111')
+          .collection('participants')
+          .doc('uid-guest')
+          .get();
+      expect(participant.exists, isTrue);
     });
 
     test('joinRoom throws RoomNotFoundException for an unknown code', () async {

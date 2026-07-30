@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'participant.dart';
 import 'room.dart';
+import 'room_password.dart';
 
 class RoomNotFoundException implements Exception {
   RoomNotFoundException(this.code);
@@ -71,7 +72,7 @@ class RoomRepository {
       'lastActivityAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
-      'password': password,
+      'password': RoomPassword.hashOrNull(password),
       'customMissions': <String>[],
       'customWords': <String>[],
     });
@@ -99,7 +100,7 @@ class RoomRepository {
       throw RoomNotJoinableException(code);
     }
     final storedPassword = snapshot.get('password') as String?;
-    if (storedPassword != null && storedPassword.isNotEmpty && storedPassword != password) {
+    if (!RoomPassword.matches(storedPassword, password)) {
       throw RoomPasswordIncorrectException(code);
     }
 
@@ -183,6 +184,7 @@ class RoomRepository {
     final gameRef = roomRef.collection('game').doc('current');
     final cards = await gameRef.collection('cards').get();
     final history = await gameRef.collection('history').get();
+    final guesses = await gameRef.collection('guesses').get();
 
     final batch = _firestore.batch();
     for (final participant in participants.docs) {
@@ -193,6 +195,9 @@ class RoomRepository {
     }
     for (final entry in history.docs) {
       batch.delete(entry.reference);
+    }
+    for (final guess in guesses.docs) {
+      batch.delete(guess.reference);
     }
     batch.delete(gameRef);
     batch.delete(roomRef);
