@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../firestore/pending_timestamp.dart';
 
 enum RoomStatus { waiting, playing, ended }
 
@@ -45,8 +45,8 @@ class Room {
       status: RoomStatus.values.byName(map['status'] as String),
       selectedGameType: map['selectedGameType'] as String,
       gameSelectorUid: map['gameSelectorUid'] as String,
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
-      lastActivityAt: (map['lastActivityAt'] as Timestamp).toDate(),
+      createdAt: timestampOrNow(map['createdAt']),
+      lastActivityAt: timestampOrNow(map['lastActivityAt']),
       totalRounds: roundSettings['totalRounds'] as int,
       pickTimeLimitSec: roundSettings['pickTimeLimitSec'] as int,
       hasPassword: password != null && password.isNotEmpty,

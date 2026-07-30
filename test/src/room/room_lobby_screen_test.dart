@@ -12,6 +12,8 @@ import 'package:drinking_game/src/game/game_category_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/room/room_lobby_screen.dart';
 import 'package:drinking_game/src/room/room_repository.dart';
+import 'package:drinking_game/src/theme/app_theme.dart';
+import 'package:drinking_game/src/theme/app_theme_id.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +26,7 @@ void main() {
     required FirebaseFirestore firestore,
     required MockFirebaseAuth firebaseAuth,
     required String code,
+    ThemeData? theme,
   }) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -34,6 +37,7 @@ void main() {
         ],
         child: MaterialApp(
           navigatorKey: navigatorKey,
+          theme: theme,
           home: const Scaffold(body: Text('홈')),
         ),
       ),
@@ -60,6 +64,34 @@ void main() {
     expect(find.text('방장 · 게임 선택자'), findsOneWidget);
     expect(find.text('게임 시작'), findsOneWidget);
     expect(find.text('이전 결과 보기'), findsOneWidget);
+  });
+
+  testWidgets('every participant stays visible when the lobby uses the app theme', (tester) async {
+    final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
+    final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    final repository = RoomRepository(firestore: firestore);
+    final code = await repository.createRoom(
+      hostUid: 'uid-host',
+      hostNickname: '방장',
+      roomName: '금요일 파티',
+    );
+    await repository.joinRoom(code: code, uid: 'uid-guest-1', nickname: '민수');
+    await repository.joinRoom(code: code, uid: 'uid-guest-2', nickname: '영희');
+
+    await pumpLobby(
+      tester,
+      firestore: firestore,
+      firebaseAuth: firebaseAuth,
+      code: code,
+      theme: buildAppTheme(themeId: AppThemeId.minimalClean, isDark: false),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('민수'), findsOneWidget);
+    expect(find.text('영희'), findsOneWidget);
+    expect(find.text('게임 시작'), findsOneWidget);
+    expect(find.text('방 삭제'), findsOneWidget);
   });
 
   testWidgets('kicking a participant removes them from the list', (tester) async {

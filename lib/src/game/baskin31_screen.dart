@@ -6,6 +6,10 @@ import '../room/room.dart';
 import '../room/room_providers.dart';
 import 'baskin31_providers.dart';
 import 'baskin31_round.dart';
+import 'ui/game_play_scaffold.dart';
+import 'ui/game_result_panel.dart';
+import 'ui/nickname_lookup.dart';
+import 'ui/turn_status_banner.dart';
 
 class Baskin31Screen extends ConsumerWidget {
   const Baskin31Screen({required this.code, required this.isHost, super.key});
@@ -18,61 +22,41 @@ class Baskin31Screen extends ConsumerWidget {
     final roundAsync = ref.watch(baskin31RoundProvider(code));
     final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
     final participants = ref.watch(roomParticipantsProvider(code)).value ?? [];
+    final nicknameOf = NicknameLookup(participants);
 
-    String nicknameOf(String uid) {
-      for (final p in participants) {
-        if (p.uid == uid) return p.nickname;
-      }
-      return uid;
+    void returnToLobby() {
+      ref.read(roomRepositoryProvider).updateStatus(
+            code: code,
+            status: RoomStatus.waiting,
+          );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('31 게임'),
-        actions: [
-          if (isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'baskin31',
+      title: '31 게임',
+      isHost: isHost,
+      onEndGame: returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) {
             return const Center(child: Text('게임을 불러오는 중…'));
           }
           if (round.phase == Baskin31Phase.finished) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${nicknameOf(round.loserUid ?? '')}님 패배!',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('한 잔 마시기'),
-                  if (isHost) ...[
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: code, status: RoomStatus.waiting),
-                      child: const Text('대기실로'),
-                    ),
-                  ],
-                ],
-              ),
+            return GameResultPanel(
+              loserName: nicknameOf(round.loserUid ?? ''),
+              isHost: isHost,
+              onReturnToLobby: returnToLobby,
             );
           }
 
           final isMyTurn = myUid == round.currentTurnUid;
-          return Padding(
-            padding: const EdgeInsets.all(24),
+
+          return GamePlayLayout(
+            banner: TurnStatusBanner(
+              isMyTurn: isMyTurn,
+              headline: isMyTurn ? '당신 차례' : '${nicknameOf(round.currentTurnUid)}님 차례',
+              actionHint: isMyTurn ? '1~${round.maxSay}까지 숫자를 외치세요' : '대기 중',
+            ),
             child: Column(
               children: [
                 Text('현재 숫자', style: Theme.of(context).textTheme.titleMedium),
@@ -80,8 +64,6 @@ class Baskin31Screen extends ConsumerWidget {
                   '${round.currentNumber} / ${round.targetNumber}',
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
-                const SizedBox(height: 16),
-                Text('현재 턴: ${nicknameOf(round.currentTurnUid)}'),
                 const Spacer(),
                 if (isMyTurn)
                   Wrap(
@@ -97,9 +79,7 @@ class Baskin31Screen extends ConsumerWidget {
                           child: Text('$i'),
                         ),
                     ],
-                  )
-                else
-                  const Text('다른 참가자의 턴입니다.'),
+                  ),
               ],
             ),
           );

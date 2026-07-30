@@ -8,6 +8,7 @@ import '../room/room.dart';
 import '../room/room_providers.dart';
 import 'roulette_providers.dart';
 import 'roulette_round.dart';
+import 'ui/game_play_scaffold.dart';
 
 class RouletteScreen extends ConsumerStatefulWidget {
   const RouletteScreen({required this.code, required this.isHost, super.key});
@@ -60,6 +61,13 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
     });
   }
 
+  void _returnToLobby() {
+    ref.read(roomRepositoryProvider).updateStatus(
+          code: widget.code,
+          status: RoomStatus.waiting,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final roundAsync = ref.watch(rouletteRoundProvider(widget.code));
@@ -73,19 +81,11 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('룰렛'),
-        actions: [
-          if (widget.isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: widget.code, status: RoomStatus.waiting),
-              child: const Text('게임 종료', style: TextStyle(color: Colors.white)),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'roulette',
+      title: '룰렛',
+      isHost: widget.isHost,
+      onEndGame: _returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) return const Center(child: CircularProgressIndicator());

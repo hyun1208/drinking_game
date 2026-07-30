@@ -6,6 +6,10 @@ import '../room/room.dart';
 import '../room/room_providers.dart';
 import 'mandu_providers.dart';
 import 'mandu_round.dart';
+import 'ui/game_play_scaffold.dart';
+import 'ui/game_result_panel.dart';
+import 'ui/nickname_lookup.dart';
+import 'ui/turn_status_banner.dart';
 
 class ManduScreen extends ConsumerWidget {
   const ManduScreen({required this.code, required this.isHost, super.key});
@@ -18,28 +22,20 @@ class ManduScreen extends ConsumerWidget {
     final roundAsync = ref.watch(manduRoundProvider(code));
     final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
     final participants = ref.watch(roomParticipantsProvider(code)).value ?? [];
+    final nicknameOf = NicknameLookup(participants);
 
-    String nicknameOf(String uid) {
-      for (final p in participants) {
-        if (p.uid == uid) return p.nickname;
-      }
-      return uid;
+    void returnToLobby() {
+      ref.read(roomRepositoryProvider).updateStatus(
+            code: code,
+            status: RoomStatus.waiting,
+          );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('만두 게임'),
-        actions: [
-          if (isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'mandu',
+      title: '만두 게임',
+      isHost: isHost,
+      onEndGame: returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) {
@@ -47,34 +43,21 @@ class ManduScreen extends ConsumerWidget {
           }
 
           if (round.phase == ManduPhase.finished) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${nicknameOf(round.loserUid ?? '')}님 패배!',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('한 잔 마시기'),
-                  if (isHost) ...[
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: code, status: RoomStatus.waiting),
-                      child: const Text('대기실로'),
-                    ),
-                  ],
-                ],
-              ),
+            return GameResultPanel(
+              loserName: nicknameOf(round.loserUid ?? ''),
+              isHost: isHost,
+              onReturnToLobby: returnToLobby,
             );
           }
 
           final isMyTurn = myUid == round.currentTurnUid && round.isActive(myUid);
 
-          return Padding(
-            padding: const EdgeInsets.all(24),
+          return GamePlayLayout(
+            banner: TurnStatusBanner(
+              isMyTurn: isMyTurn,
+              headline: isMyTurn ? '당신 차례' : '${nicknameOf(round.currentTurnUid)}님 차례',
+              actionHint: isMyTurn ? '손가락 수를 선택하세요' : '대기 중',
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -82,11 +65,6 @@ class ManduScreen extends ConsumerWidget {
                 Text(
                   '${round.total}',
                   style: Theme.of(context).textTheme.displaySmall,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  '현재 턴: ${nicknameOf(round.currentTurnUid)}',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
@@ -100,7 +78,7 @@ class ManduScreen extends ConsumerWidget {
                             color: round.isActive(uid) ? null : Colors.grey,
                           ),
                           title: Text(
-                            uid == myUid ? '${nicknameOf(uid)} (나)' : nicknameOf(uid),
+                            nicknameOf.withMe(uid, myUid),
                             style: TextStyle(
                               decoration: round.isActive(uid) ? null : TextDecoration.lineThrough,
                               color: round.isActive(uid) ? null : Colors.grey,
@@ -129,11 +107,6 @@ class ManduScreen extends ConsumerWidget {
                           child: Text('$value'),
                         ),
                     ],
-                  )
-                else
-                  const Text(
-                    '다른 참가자의 턴입니다.',
-                    textAlign: TextAlign.center,
                   ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
 import '../profile/profile_providers.dart';
+import '../widgets/app_page.dart';
 import 'room_lobby_screen.dart';
 import 'room_providers.dart';
 
@@ -80,36 +81,38 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('방 만들기')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: '방 이름'),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: '비밀번호 (선택)'),
-              ),
-              const SizedBox(height: 16),
-              if (_isCreating)
-                const CircularProgressIndicator()
-              else
-                ElevatedButton(
+      body: AppPage(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SectionLabel('NEW TABLE'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(labelText: '방 이름'),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: '비밀번호 (선택)'),
+            ),
+            const SizedBox(height: 16),
+            if (_isCreating)
+              const CircularProgressIndicator()
+            else
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
                   onPressed: _create,
                   child: const Text('만들기'),
                 ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 16),
-                Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
-              ],
+              ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ],
-          ),
+          ],
         ),
       ),
     );

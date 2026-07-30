@@ -16,4 +16,13 @@ void main() {
     expect(participant.nickname, '홍길동');
     expect(participant.joinedAt, joinedAt);
   });
+
+  test('fromMap keeps the participant while joinedAt is still a pending server timestamp', () {
+    final map = {'nickname': '홍길동', 'joinedAt': null};
+
+    final participant = Participant.fromMap('uid-1', map);
+
+    expect(participant.nickname, '홍길동');
+    expect(participant.joinedAt, isNotNull);
+  });
 }

@@ -1,5 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
+import '../firestore/pending_timestamp.dart';
 import '../theme/app_theme_id.dart';
 
 class UserProfile {
@@ -27,7 +26,7 @@ class UserProfile {
       nickname: map['nickname'] as String,
       googleDisplayName: map['googleDisplayName'] as String,
       photoUrl: map['photoUrl'] as String?,
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
+      createdAt: timestampOrNow(map['createdAt']),
       themeId: AppThemeId.values.byName(
         (map['themeId'] as String?) ?? AppThemeId.neonParty.name,
       ),

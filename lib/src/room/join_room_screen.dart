@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
 import '../profile/profile_providers.dart';
+import '../widgets/app_page.dart';
 import 'room_lobby_screen.dart';
 import 'room_providers.dart';
 import 'room_repository.dart';
@@ -85,44 +86,46 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('방 참가')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.initialRoomName != null) ...[
-                Text(
-                  '선택한 방: ${widget.initialRoomName}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-              ],
-              TextField(
-                controller: _codeController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: '방 코드'),
+      body: AppPage(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SectionLabel('JOIN TABLE'),
+            const SizedBox(height: 12),
+            if (widget.initialRoomName != null) ...[
+              Text(
+                '선택한 방: ${widget.initialRoomName}',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: '비밀번호 (해당하는 경우)'),
-              ),
-              const SizedBox(height: 16),
-              if (_isJoining)
-                const CircularProgressIndicator()
-              else
-                ElevatedButton(
+              const SizedBox(height: 8),
+            ],
+            TextField(
+              controller: _codeController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: '방 코드'),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: '비밀번호 (해당하는 경우)'),
+            ),
+            const SizedBox(height: 16),
+            if (_isJoining)
+              const CircularProgressIndicator()
+            else
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
                   onPressed: _join,
                   child: const Text('참가하기'),
                 ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 16),
-                Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
-              ],
+              ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 16),
+              Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ],
-          ),
+          ],
         ),
       ),
     );

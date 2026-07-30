@@ -6,6 +6,10 @@ import '../room/room.dart';
 import '../room/room_providers.dart';
 import 'son_byeong_ho_providers.dart';
 import 'son_byeong_ho_round.dart';
+import 'ui/game_play_scaffold.dart';
+import 'ui/game_result_panel.dart';
+import 'ui/nickname_lookup.dart';
+import 'ui/turn_status_banner.dart';
 
 class SonByeongHoScreen extends ConsumerStatefulWidget {
   const SonByeongHoScreen({required this.code, required this.isHost, super.key});
@@ -42,66 +46,44 @@ class _SonByeongHoScreenState extends ConsumerState<SonByeongHoScreen> {
     final roundAsync = ref.watch(sonByeongHoRoundProvider(widget.code));
     final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
     final participants = ref.watch(roomParticipantsProvider(widget.code)).value ?? [];
+    final nicknameOf = NicknameLookup(participants);
 
-    String nicknameOf(String uid) {
-      for (final p in participants) {
-        if (p.uid == uid) return p.nickname;
-      }
-      return uid;
+    void returnToLobby() {
+      ref.read(roomRepositoryProvider).updateStatus(
+            code: widget.code,
+            status: RoomStatus.waiting,
+          );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('손병호 게임'),
-        actions: [
-          if (widget.isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: widget.code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'sonByeongHo',
+      title: '손병호 게임',
+      isHost: widget.isHost,
+      onEndGame: returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) {
             return const Center(child: Text('게임을 불러오는 중…'));
           }
           if (round.phase == SonByeongHoPhase.finished) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${nicknameOf(round.loserUid ?? '')}님 패배!',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('한 잔 마시기'),
-                  if (widget.isHost) ...[
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: widget.code, status: RoomStatus.waiting),
-                      child: const Text('대기실로'),
-                    ),
-                  ],
-                ],
-              ),
+            return GameResultPanel(
+              loserName: nicknameOf(round.loserUid ?? ''),
+              isHost: widget.isHost,
+              onReturnToLobby: returnToLobby,
             );
           }
 
           final isMyTurn = myUid == round.currentTurnUid;
-          return Padding(
-            padding: const EdgeInsets.all(24),
+
+          return GamePlayLayout(
+            banner: TurnStatusBanner(
+              isMyTurn: isMyTurn,
+              headline: isMyTurn ? '당신 차례' : '${nicknameOf(round.currentTurnUid)}님 차례',
+              actionHint: isMyTurn ? '조건을 말하거나 해당되면 접으세요' : '대기 중',
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('현재 턴: ${nicknameOf(round.currentTurnUid)}'),
-                const SizedBox(height: 16),
                 if (round.lastCondition != null) ...[
                   Text('마지막 조건', style: Theme.of(context).textTheme.titleSmall),
                   const SizedBox(height: 4),
@@ -119,7 +101,7 @@ class _SonByeongHoScreenState extends ConsumerState<SonByeongHoScreen> {
                       for (final uid in round.order)
                         Card(
                           child: ListTile(
-                            title: Text(nicknameOf(uid)),
+                            title: Text(nicknameOf.withMe(uid, myUid)),
                             trailing: Text(
                               '${round.fingers[uid] ?? 0}',
                               style: Theme.of(context).textTheme.headlineSmall,
@@ -145,8 +127,7 @@ class _SonByeongHoScreenState extends ConsumerState<SonByeongHoScreen> {
                     child: const Text('조건 제출'),
                   ),
                   const SizedBox(height: 12),
-                ] else
-                  const Center(child: Text('다른 참가자의 턴입니다.')),
+                ],
                 ElevatedButton(
                   onPressed: (round.fingers[myUid] ?? 0) > 0
                       ? () => ref.read(sonByeongHoRepositoryProvider).foldFinger(

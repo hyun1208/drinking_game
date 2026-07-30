@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import '../firestore/pending_timestamp.dart';
 
 class Participant {
   const Participant({
@@ -15,7 +15,7 @@ class Participant {
     return Participant(
       uid: uid,
       nickname: map['nickname'] as String,
-      joinedAt: (map['joinedAt'] as Timestamp).toDate(),
+      joinedAt: timestampOrNow(map['joinedAt']),
     );
   }
 }

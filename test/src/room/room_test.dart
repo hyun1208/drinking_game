@@ -36,6 +36,25 @@ void main() {
       expect(room.hasPassword, isFalse);
     });
 
+    test('fromMap parses the room while server timestamps are still pending', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': null,
+        'lastActivityAt': null,
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'password': null,
+      });
+
+      expect(room.roomName, '금요일 파티');
+      expect(room.createdAt, isNotNull);
+      expect(room.lastActivityAt, isNotNull);
+    });
+
     test('hasPassword is true when a non-empty password is stored', () {
       final room = Room.fromMap('123456', {
         'hostUid': 'uid-host',

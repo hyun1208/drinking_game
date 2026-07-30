@@ -62,7 +62,7 @@ void main() {
     final theme = _readIgnoringFontLoadLeak(() => container.read(activeThemeDataProvider));
 
     expect(theme.brightness, Brightness.dark);
-    expect(theme.scaffoldBackgroundColor, const Color(0xFF131018));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF1A1612));
   });
 
   test('uses the signed-in user\'s saved theme once the profile loads', () async {
@@ -96,6 +96,6 @@ void main() {
     final theme = _readIgnoringFontLoadLeak(() => container.read(activeThemeDataProvider));
 
     expect(theme.brightness, Brightness.light);
-    expect(theme.scaffoldBackgroundColor, const Color(0xFFFAF7F2));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFFFF7E8));
   });
 }

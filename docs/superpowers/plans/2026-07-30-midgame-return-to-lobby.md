@@ -40,7 +40,7 @@ No new files. No per-game screen edits.
 - Consumes: `GamePlayScaffold({ gameId, title, isHost, onEndGame, body })`
 - Produces: Tests that expect AppBar text `대기실로`, dialog copy, and `onEndGame` only after confirm
 
-- [ ] **Step 1: Replace the host end-game test with failing expectations**
+- [x] **Step 1: Replace the host end-game test with failing expectations**
 
 Update `test/src/game/ui/game_play_scaffold_test.dart`. Keep the existing `pump` helper. Replace the test named `only the host gets the end-game action` with these three tests (or one combined host/non-host test plus cancel/confirm):
 

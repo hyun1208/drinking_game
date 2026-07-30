@@ -11,6 +11,7 @@ import 'game_providers.dart';
 import 'game_repository.dart';
 import 'game_round.dart';
 import 'round_result.dart';
+import 'ui/game_play_scaffold.dart';
 
 const _cardEmojiByDesignId = <String, String>{
   'design1': '🍺',
@@ -80,6 +81,13 @@ class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
     }
   }
 
+  void _returnToLobby() {
+    ref.read(roomRepositoryProvider).updateStatus(
+          code: widget.code,
+          status: RoomStatus.waiting,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final roundAsync = ref.watch(gameRoundProvider(widget.code));
@@ -101,19 +109,11 @@ class _CardDrawScreenState extends ConsumerState<CardDrawScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('카드 뽑기'),
-        actions: [
-          if (widget.isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: widget.code, status: RoomStatus.waiting),
-              child: const Text('게임 종료', style: TextStyle(color: Colors.white)),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'cardDraw',
+      title: '카드 뽑기',
+      isHost: widget.isHost,
+      onEndGame: _returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) return const Center(child: CircularProgressIndicator());

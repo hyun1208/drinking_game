@@ -238,6 +238,26 @@ void main() {
       expect(participants.map((p) => p.uid), ['uid-host', 'uid-guest']);
     });
 
+    test('watchParticipants keeps participants whose join time is not stored yet', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = RoomRepository(firestore: firestore);
+      final code = await repository.createRoom(
+        hostUid: 'uid-host',
+        hostNickname: '방장',
+        roomName: '금요일 파티',
+      );
+      await firestore
+          .collection('rooms')
+          .doc(code)
+          .collection('participants')
+          .doc('uid-guest')
+          .set({'nickname': '참가자'});
+
+      final participants = await repository.watchParticipants(code).first;
+
+      expect(participants.map((p) => p.uid), containsAll(['uid-host', 'uid-guest']));
+    });
+
     test('removeParticipant deletes the participant document', () async {
       final firestore = FakeFirebaseFirestore();
       final repository = RoomRepository(firestore: firestore);

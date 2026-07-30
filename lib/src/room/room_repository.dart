@@ -129,9 +129,14 @@ class RoomRepository {
   }
 
   Stream<List<Participant>> watchParticipants(String code) {
-    return _rooms.doc(code).collection('participants').orderBy('joinedAt').snapshots().map(
-          (snapshot) => snapshot.docs.map((doc) => Participant.fromMap(doc.id, doc.data())).toList(),
-        );
+    // Sorted on the client because an orderBy('joinedAt') query drops documents
+    // whose join time has not been written by the server yet.
+    return _rooms.doc(code).collection('participants').snapshots().map((snapshot) {
+      final participants =
+          snapshot.docs.map((doc) => Participant.fromMap(doc.id, doc.data())).toList();
+      participants.sort((a, b) => a.joinedAt.compareTo(b.joinedAt));
+      return participants;
+    });
   }
 
   Stream<bool> watchIsParticipant(String code, String uid) {

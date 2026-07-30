@@ -6,6 +6,10 @@ import '../room/room.dart';
 import '../room/room_providers.dart';
 import 'card_up_down_providers.dart';
 import 'card_up_down_round.dart';
+import 'ui/game_play_scaffold.dart';
+import 'ui/game_result_panel.dart';
+import 'ui/nickname_lookup.dart';
+import 'ui/turn_status_banner.dart';
 
 class CardUpDownScreen extends ConsumerWidget {
   const CardUpDownScreen({required this.code, required this.isHost, super.key});
@@ -28,68 +32,45 @@ class CardUpDownScreen extends ConsumerWidget {
     final roundAsync = ref.watch(cardUpDownRoundProvider(code));
     final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
     final participants = ref.watch(roomParticipantsProvider(code)).value ?? [];
+    final nicknameOf = NicknameLookup(participants);
 
-    String nicknameOf(String uid) {
-      for (final p in participants) {
-        if (p.uid == uid) return p.nickname;
-      }
-      return uid;
+    void returnToLobby() {
+      ref.read(roomRepositoryProvider).updateStatus(
+            code: code,
+            status: RoomStatus.waiting,
+          );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('카드 업·다운'),
-        actions: [
-          if (isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'cardUpDown',
+      title: '카드 업·다운',
+      isHost: isHost,
+      onEndGame: returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) {
             return const Center(child: Text('게임을 불러오는 중…'));
           }
           if (round.phase == CardUpDownPhase.finished) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${nicknameOf(round.loserUid ?? '')}님 패배!',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  if (round.lastDrawn != null && round.lastGuess != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      '${_rankLabel(round.currentRank)} → ${_rankLabel(round.lastDrawn!)} '
-                      '(${round.lastGuess! ? 'Up' : 'Down'})',
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  const Text('한 잔 마시기'),
-                  if (isHost) ...[
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: code, status: RoomStatus.waiting),
-                      child: const Text('대기실로'),
-                    ),
-                  ],
-                ],
-              ),
+            return GameResultPanel(
+              loserName: nicknameOf(round.loserUid ?? ''),
+              isHost: isHost,
+              onReturnToLobby: returnToLobby,
+              detail: round.lastDrawn != null && round.lastGuess != null
+                  ? '${_rankLabel(round.currentRank)} → ${_rankLabel(round.lastDrawn!)} '
+                      '(${round.lastGuess! ? 'Up' : 'Down'})'
+                  : null,
             );
           }
 
           final isMyTurn = myUid == round.currentTurnUid;
-          return Padding(
-            padding: const EdgeInsets.all(24),
+
+          return GamePlayLayout(
+            banner: TurnStatusBanner(
+              isMyTurn: isMyTurn,
+              headline: isMyTurn ? '당신 차례' : '${nicknameOf(round.currentTurnUid)}님 차례',
+              actionHint: isMyTurn ? '다음 카드가 Up인지 Down인지 맞추세요' : '대기 중',
+            ),
             child: Column(
               children: [
                 Text('현재 카드', style: Theme.of(context).textTheme.titleMedium),
@@ -97,8 +78,6 @@ class CardUpDownScreen extends ConsumerWidget {
                   _rankLabel(round.currentRank),
                   style: Theme.of(context).textTheme.displayLarge,
                 ),
-                const SizedBox(height: 16),
-                Text('현재 턴: ${nicknameOf(round.currentTurnUid)}'),
                 if (round.lastDrawn != null && round.lastGuess != null && round.resultCorrect == true) ...[
                   const SizedBox(height: 16),
                   Text(
@@ -131,9 +110,7 @@ class CardUpDownScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
-                  )
-                else
-                  const Text('다른 참가자의 턴입니다.'),
+                  ),
               ],
             ),
           );

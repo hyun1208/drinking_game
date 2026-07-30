@@ -7,6 +7,10 @@ import '../room/room_providers.dart';
 import 'default_fruit_chain.dart';
 import 'fruit_chain_providers.dart';
 import 'fruit_chain_round.dart';
+import 'ui/game_play_scaffold.dart';
+import 'ui/game_result_panel.dart';
+import 'ui/nickname_lookup.dart';
+import 'ui/turn_status_banner.dart';
 
 class FruitChainScreen extends ConsumerStatefulWidget {
   const FruitChainScreen({required this.code, required this.isHost, super.key});
@@ -41,74 +45,45 @@ class _FruitChainScreenState extends ConsumerState<FruitChainScreen> {
     final roundAsync = ref.watch(fruitChainRoundProvider(widget.code));
     final myUid = ref.watch(authStateChangesProvider).value?.uid ?? '';
     final participants = ref.watch(roomParticipantsProvider(widget.code)).value ?? [];
+    final nicknameOf = NicknameLookup(participants);
 
-    String nicknameOf(String uid) {
-      for (final p in participants) {
-        if (p.uid == uid) return p.nickname;
-      }
-      return uid;
+    void returnToLobby() {
+      ref.read(roomRepositoryProvider).updateStatus(
+            code: widget.code,
+            status: RoomStatus.waiting,
+          );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('딸기 당근 수박…'),
-        actions: [
-          if (widget.isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: widget.code, status: RoomStatus.waiting),
-              child: const Text('게임 종료'),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'fruitChain',
+      title: '딸기 당근 수박…',
+      isHost: widget.isHost,
+      onEndGame: returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) {
             return const Center(child: Text('게임을 불러오는 중…'));
           }
           if (round.phase == FruitChainPhase.finished) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${nicknameOf(round.loserUid ?? '')}님 패배!',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('한 잔 마시기'),
-                  if (round.chain.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      round.chain.join(' '),
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  if (widget.isHost) ...[
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () => ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: widget.code, status: RoomStatus.waiting),
-                      child: const Text('대기실로'),
-                    ),
-                  ],
-                ],
-              ),
+            return GameResultPanel(
+              loserName: nicknameOf(round.loserUid ?? ''),
+              isHost: widget.isHost,
+              onReturnToLobby: returnToLobby,
+              detail: round.chain.isNotEmpty ? round.chain.join(' ') : null,
             );
           }
 
           final isMyTurn = myUid == round.currentTurnUid;
-          return Padding(
-            padding: const EdgeInsets.all(24),
+
+          return GamePlayLayout(
+            banner: TurnStatusBanner(
+              isMyTurn: isMyTurn,
+              headline: isMyTurn ? '당신 차례' : '${nicknameOf(round.currentTurnUid)}님 차례',
+              actionHint: isMyTurn ? '다음 과일을 입력하세요' : '대기 중',
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('현재 턴: ${nicknameOf(round.currentTurnUid)}'),
-                const SizedBox(height: 16),
                 Text('현재 체인', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Expanded(
@@ -134,11 +109,7 @@ class _FruitChainScreenState extends ConsumerState<FruitChainScreen> {
                     onPressed: () => _submit(myUid),
                     child: const Text('제출'),
                   ),
-                ] else
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('다른 참가자의 턴입니다.', textAlign: TextAlign.center),
-                  ),
+                ],
               ],
             ),
           );

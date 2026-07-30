@@ -11,6 +11,7 @@ import 'choseong_providers.dart';
 import 'choseong_round.dart';
 import 'choseong_word.dart';
 import 'round_result.dart';
+import 'ui/game_play_scaffold.dart';
 
 class ChoseongScreen extends ConsumerStatefulWidget {
   const ChoseongScreen({required this.code, required this.isHost, super.key});
@@ -69,6 +70,13 @@ class _ChoseongScreenState extends ConsumerState<ChoseongScreen> {
     }
   }
 
+  void _returnToLobby() {
+    ref.read(roomRepositoryProvider).updateStatus(
+          code: widget.code,
+          status: RoomStatus.waiting,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final roundAsync = ref.watch(choseongRoundProvider(widget.code));
@@ -90,19 +98,11 @@ class _ChoseongScreenState extends ConsumerState<ChoseongScreen> {
       _onProgressUpdated(participants.length, solvedUids.length);
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('훈민정음'),
-        actions: [
-          if (widget.isHost)
-            TextButton(
-              onPressed: () => ref
-                  .read(roomRepositoryProvider)
-                  .updateStatus(code: widget.code, status: RoomStatus.waiting),
-              child: const Text('게임 종료', style: TextStyle(color: Colors.white)),
-            ),
-        ],
-      ),
+    return GamePlayScaffold(
+      gameId: 'choseong',
+      title: '훈민정음',
+      isHost: widget.isHost,
+      onEndGame: _returnToLobby,
       body: roundAsync.when(
         data: (round) {
           if (round == null) return const Center(child: CircularProgressIndicator());

@@ -22,6 +22,18 @@ void main() {
     expect(profile.createdAt, createdAt);
   });
 
+  test('fromMap parses the profile while createdAt is still a pending server timestamp', () {
+    final profile = UserProfile.fromMap('uid-1', {
+      'nickname': '홍길동',
+      'googleDisplayName': 'Gildong Hong',
+      'photoUrl': null,
+      'createdAt': null,
+    });
+
+    expect(profile.nickname, '홍길동');
+    expect(profile.createdAt, isNotNull);
+  });
+
   test('fromMap allows a null photoUrl', () {
     final map = {
       'nickname': '홍길동',
