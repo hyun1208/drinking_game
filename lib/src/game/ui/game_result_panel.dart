@@ -50,9 +50,12 @@ class GameResultPanel extends StatelessWidget {
             ],
             const SizedBox(height: 28),
             if (isHost)
-              ElevatedButton(
-                onPressed: onReturnToLobby,
-                child: const Text('대기실로'),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: onReturnToLobby,
+                  child: const Text('대기실로'),
+                ),
               )
             else
               Text(

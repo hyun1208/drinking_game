@@ -189,13 +189,16 @@ class _RevealedView extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: isGameSelector
-              ? ElevatedButton(
-                  onPressed: () => isLastRound
-                      ? ref
-                          .read(roomRepositoryProvider)
-                          .updateStatus(code: code, status: RoomStatus.waiting)
-                      : ref.read(rouletteRepositoryProvider).startNextRound(code),
-                  child: Text(isLastRound ? '대기실로 돌아가기' : '다음 라운드'),
+              ? SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => isLastRound
+                        ? ref
+                            .read(roomRepositoryProvider)
+                            .updateStatus(code: code, status: RoomStatus.waiting)
+                        : ref.read(rouletteRepositoryProvider).startNextRound(code),
+                    child: Text(isLastRound ? '대기실로 돌아가기' : '다음 라운드'),
+                  ),
                 )
               : const Text('게임선택자가 다음 단계를 진행할 때까지 기다려주세요.'),
         ),
