@@ -1,8 +1,7 @@
 /**
- * Prefer Google Chrome when the app is opened in another browser / in-app WebView.
- * - Android: Chrome Intent
- * - iOS: googlechromes:// scheme
- * - Desktop / unsupported: show a one-tap banner (browsers cannot force Chrome)
+ * Prefer Google Chrome when opened in another browser / in-app WebView.
+ * Banner only — no forced intent:// / googlechromes:// redirect (anonymous auth
+ * no longer requires a Google popup on first entry).
  *
  * Skip: already Chrome, localhost, ?stay=1, or user dismissed the banner.
  */
@@ -26,34 +25,6 @@
   var url = new URL(href);
   url.searchParams.set('stay', '1');
   var stayUrl = url.toString();
-  var pathAndQuery = window.location.pathname + window.location.search + window.location.hash;
-  if (pathAndQuery === '') pathAndQuery = '/';
-
-  var isAndroid = /Android/i.test(ua);
-  var isIOS = /iPhone|iPad|iPod/i.test(ua);
-
-  if (isAndroid) {
-    var intentUrl =
-      'intent://' +
-      window.location.host +
-      pathAndQuery +
-      '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' +
-      encodeURIComponent(stayUrl) +
-      ';end';
-    window.location.replace(intentUrl);
-    return;
-  }
-
-  if (isIOS) {
-    var chromeUrl =
-      'googlechromes://' + window.location.host + pathAndQuery;
-    // Attempt Chrome; if it fails, page stays put and banner still helps.
-    window.location.href = chromeUrl;
-    setTimeout(function () {
-      showChromeBanner(stayUrl);
-    }, 800);
-    return;
-  }
 
   showChromeBanner(stayUrl);
 
@@ -69,18 +40,17 @@
       'font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.45;' +
       'box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;';
     bar.innerHTML =
-      '<div><strong style="color:#D9573F">Chrome에서 열어 주세요</strong><br>' +
-      'Google 로그인과 게임이 가장 잘 동작합니다.</div>' +
+      '<div><strong style="color:#D9573F">Chrome에서 열면 더 편해요</strong><br>' +
+      '닉네임만으로도 바로 플레이할 수 있어요. Google 계정 연결은 Chrome을 권장합니다.</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<a id="chrome-prefer-open" href="' +
       href.replace(/"/g, '&quot;') +
       '" style="flex:1;min-width:120px;text-align:center;padding:10px 12px;' +
       'border-radius:10px;background:#D9573F;color:#FFF7E8;text-decoration:none;font-weight:700">' +
-      'Chrome으로 열기 안내</a>' +
+      '주소 복사 · Chrome 안내</a>' +
       '<button id="chrome-prefer-stay" type="button" style="flex:1;min-width:120px;padding:10px 12px;' +
       'border-radius:10px;border:2px solid #1F6075;background:transparent;color:#FFF7E8;font-weight:700">' +
-      '이 브라우저에서 계속</button></div>' +
-      '<div style="font-size:12px;opacity:.8">주소창에 주소를 복사해 Chrome에 붙여 넣어도 됩니다.</div>';
+      '이 브라우저에서 계속</button></div>';
     document.addEventListener('DOMContentLoaded', function () {
       document.body.appendChild(bar);
       wireBanner(bar, fallbackStayUrl);

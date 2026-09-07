@@ -12,7 +12,8 @@ class ProfileRepository {
 
   Future<void> createProfileIfNotExists({
     required String uid,
-    required String googleDisplayName,
+    required String nickname,
+    String? googleDisplayName,
     String? photoUrl,
   }) async {
     final doc = _users.doc(uid);
@@ -20,7 +21,7 @@ class ProfileRepository {
     if (snapshot.exists) return;
 
     await doc.set({
-      'nickname': googleDisplayName,
+      'nickname': nickname,
       'googleDisplayName': googleDisplayName,
       'photoUrl': photoUrl,
       'createdAt': FieldValue.serverTimestamp(),

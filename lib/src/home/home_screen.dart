@@ -5,7 +5,6 @@ import '../profile/profile_providers.dart';
 import '../profile/profile_screen.dart';
 import '../room/create_room_screen.dart';
 import '../room/join_room_screen.dart';
-import '../room/room_providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_page.dart';
 
@@ -17,7 +16,6 @@ class HomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final profileAsync = ref.watch(currentUserProfileProvider);
     final nickname = profileAsync.value?.nickname ?? '';
-    final waitingRoomsAsync = ref.watch(waitingRoomsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -67,64 +65,6 @@ class HomeScreen extends ConsumerWidget {
                 );
               },
               child: const Text('참가하기'),
-            ),
-            const SizedBox(height: 36),
-            const SectionLabel('테이블 위의 방'),
-            const SizedBox(height: 8),
-            waitingRoomsAsync.when(
-              data: (rooms) {
-                if (rooms.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Text(
-                      '현재 만들어진 방이 없습니다.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                      ),
-                    ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final room in rooms) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(room.roomName),
-                        subtitle: Text('코드: ${room.code}'),
-                        trailing: room.hasPassword
-                            ? Icon(
-                                Icons.lock_outline,
-                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                              )
-                            : null,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => JoinRoomScreen(
-                                initialCode: room.code,
-                                initialRoomName: room.roomName,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      Divider(height: 1, color: theme.dividerColor),
-                    ],
-                  ],
-                );
-              },
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, stack) {
-                debugPrint('HomeScreen waitingRooms error: $error');
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text('오류: $error', textAlign: TextAlign.center),
-                );
-              },
             ),
           ],
         ),

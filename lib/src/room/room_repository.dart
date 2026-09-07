@@ -60,8 +60,20 @@ class RoomRepository {
   }) async {
     final code = await _generateUniqueCode();
     final roomRef = _rooms.doc(code);
-    final batch = _firestore.batch();
-    batch.set(roomRef, {
+    final roomPassword = password;
+    final hasPassword = roomPassword != null && roomPassword.isNotEmpty;
+    String? passwordSalt;
+    String? passwordHash;
+    if (hasPassword) {
+      final hashed = RoomPassword.hash(roomPassword);
+      final parts = RoomPassword.split(hashed);
+      passwordSalt = parts.saltHex;
+      passwordHash = parts.passwordHash;
+    }
+
+    // Sequential writes: batch cannot see the new room when evaluating
+    // private/auth or participants rules (spec 6-2 / createRoom pitfall).
+    await roomRef.set({
       'hostUid': hostUid,
       'code': code,
       'roomName': roomName,
@@ -72,16 +84,24 @@ class RoomRepository {
       'lastActivityAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
       'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
-      'password': RoomPassword.hashOrNull(password),
+      'hasPassword': hasPassword,
+      'passwordSalt': passwordSalt,
       'customMissions': <String>[],
       'customWords': <String>[],
     });
-    batch.set(roomRef.collection('participants').doc(hostUid), {
+
+    if (passwordHash != null) {
+      await roomRef.collection('private').doc('auth').set({
+        'passwordHash': passwordHash,
+      });
+    }
+
+    await roomRef.collection('participants').doc(hostUid).set({
       'nickname': hostNickname,
       'joinedAt': FieldValue.serverTimestamp(),
       'lastSeenAt': FieldValue.serverTimestamp(),
+      if (passwordHash != null) 'passwordProof': passwordHash,
     });
-    await batch.commit();
     return code;
   }
 
@@ -96,22 +116,65 @@ class RoomRepository {
     if (!snapshot.exists) {
       throw RoomNotFoundException(code);
     }
-    if (snapshot.get('status') != RoomStatus.waiting.name) {
+    final data = snapshot.data()!;
+    if (data['status'] != RoomStatus.waiting.name) {
       throw RoomNotJoinableException(code);
     }
-    final storedPassword = snapshot.get('password') as String?;
-    if (!RoomPassword.matches(storedPassword, password)) {
+
+    final hasPassword = data['hasPassword'] as bool? ?? false;
+    final legacyPassword = data['password'] as String?;
+    String? passwordProof;
+
+    if (hasPassword) {
+      final saltHex = data['passwordSalt'] as String?;
+      if (saltHex == null || password == null || password.isEmpty) {
+        throw RoomPasswordIncorrectException(code);
+      }
+      passwordProof = RoomPassword.proofForSaltHex(password, saltHex);
+      // When private/auth is readable (FakeFirestore / rules disabled), verify locally.
+      // Production rules deny client reads; the create below is then the gate.
+      try {
+        final authSnap = await roomRef.collection('private').doc('auth').get();
+        if (authSnap.exists) {
+          final expected = authSnap.data()?['passwordHash'] as String?;
+          if (expected != null && expected != passwordProof) {
+            throw RoomPasswordIncorrectException(code);
+          }
+        }
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
+      }
+    } else if (legacyPassword != null && legacyPassword.isNotEmpty) {
+      // Pre-hardening rooms: client-side verify until they expire.
+      if (!RoomPassword.matches(legacyPassword, password)) {
+        throw RoomPasswordIncorrectException(code);
+      }
+    } else if (password != null && password.isNotEmpty) {
       throw RoomPasswordIncorrectException(code);
     }
 
-    final batch = _firestore.batch();
-    batch.set(roomRef.collection('participants').doc(uid), {
-      'nickname': nickname,
-      'joinedAt': FieldValue.serverTimestamp(),
-      'lastSeenAt': FieldValue.serverTimestamp(),
-    });
-    _touchActivity(batch, roomRef);
-    await batch.commit();
+    // Step 1: become a member. Step 2: heartbeat (may fail; join still counts).
+    try {
+      await roomRef.collection('participants').doc(uid).set({
+        'nickname': nickname,
+        'joinedAt': FieldValue.serverTimestamp(),
+        'lastSeenAt': FieldValue.serverTimestamp(),
+        if (passwordProof != null) 'passwordProof': passwordProof,
+      });
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied' && hasPassword) {
+        throw RoomPasswordIncorrectException(code);
+      }
+      rethrow;
+    }
+    try {
+      await roomRef.update({
+        'lastActivityAt': FieldValue.serverTimestamp(),
+        'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 1))),
+      });
+    } catch (_) {
+      // Membership already committed; activity touch is best-effort (spec 6-2).
+    }
   }
 
   void _touchActivity(WriteBatch batch, DocumentReference<Map<String, dynamic>> roomRef) {
@@ -177,10 +240,21 @@ class RoomRepository {
     await batch.commit();
   }
 
-  Stream<List<Room>> watchWaitingRooms() {
-    return _rooms.where('status', isEqualTo: RoomStatus.waiting.name).snapshots().map(
-          (snapshot) => snapshot.docs.map((doc) => Room.fromMap(doc.id, doc.data())).toList(),
-        );
+  /// Security rules charge 1 get/exists per delete that checks roomDoc/isMember.
+  /// Batch + transaction limit is 20 calls — keep chunks well under that (N1).
+  /// Keep in sync with test_rules/rules.test.js `MAX_DELETES_PER_RULES_BATCH` (AUDIT-2 C-3).
+  static const _maxDeletesPerRulesBatch = 10;
+
+  Future<void> _commitDeletesInChunks(List<DocumentReference<Map<String, dynamic>>> refs) async {
+    for (var i = 0; i < refs.length; i += _maxDeletesPerRulesBatch) {
+      final end = i + _maxDeletesPerRulesBatch;
+      final chunk = refs.sublist(i, end > refs.length ? refs.length : end);
+      final batch = _firestore.batch();
+      for (final ref in chunk) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
   }
 
   Future<void> deleteRoom({required String code}) async {
@@ -191,22 +265,22 @@ class RoomRepository {
     final history = await gameRef.collection('history').get();
     final guesses = await gameRef.collection('guesses').get();
 
-    final batch = _firestore.batch();
-    for (final participant in participants.docs) {
-      batch.delete(participant.reference);
-    }
-    for (final card in cards.docs) {
-      batch.delete(card.reference);
-    }
-    for (final entry in history.docs) {
-      batch.delete(entry.reference);
-    }
-    for (final guess in guesses.docs) {
-      batch.delete(guess.reference);
-    }
-    batch.delete(gameRef);
-    batch.delete(roomRef);
-    await batch.commit();
+    // private/auth is allow read: if false — never list that collection.
+    // Host may still delete the known doc path (write rule allows host).
+    final privateAuthRef = roomRef.collection('private').doc('auth');
+
+    // Game docs first while host is still a member (isMember), then participants,
+    // then private/room — avoids N1 order trap after host participant is gone.
+    final toDelete = <DocumentReference<Map<String, dynamic>>>[
+      for (final card in cards.docs) card.reference,
+      for (final entry in history.docs) entry.reference,
+      for (final guess in guesses.docs) guess.reference,
+      gameRef,
+      for (final participant in participants.docs) participant.reference,
+      privateAuthRef,
+      roomRef,
+    ];
+    await _commitDeletesInChunks(toDelete);
   }
 
   Future<void> addCustomMission({required String code, required String missionText}) async {

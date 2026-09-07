@@ -69,25 +69,4 @@ void main() {
 
     expect(isParticipant, isTrue);
   });
-
-  test('waitingRoomsProvider emits rooms that are still waiting', () async {
-    final firestore = FakeFirebaseFirestore();
-    final container = ProviderContainer(
-      overrides: [firestoreProvider.overrideWithValue(firestore)],
-    );
-    addTearDown(container.dispose);
-    final repository = container.read(roomRepositoryProvider);
-    final code = await repository.createRoom(
-      hostUid: 'uid-host',
-      hostNickname: '방장',
-      roomName: '금요일 파티',
-    );
-
-    final subscription = container.listen(waitingRoomsProvider, (_, __) {});
-    addTearDown(subscription.close);
-
-    final rooms = await container.read(waitingRoomsProvider.future);
-
-    expect(rooms.map((r) => r.code), [code]);
-  });
 }

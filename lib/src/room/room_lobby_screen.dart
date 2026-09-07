@@ -31,8 +31,13 @@ class _RoomLobbyScreenState extends ConsumerState<RoomLobbyScreen> {
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       final myUid = ref.read(authStateChangesProvider).value?.uid;
       if (myUid == null) return;
-      ref.read(roomRepositoryProvider).touchLastSeen(code: widget.code, uid: myUid);
-      ref.read(roomRepositoryProvider).pruneStaleParticipants(code: widget.code);
+      final repo = ref.read(roomRepositoryProvider);
+      repo.touchLastSeen(code: widget.code, uid: myUid);
+      // Spec 6-3: only the host may prune / delete other participants under new rules.
+      final room = ref.read(roomProvider(widget.code)).value;
+      if (room != null && room.isHost(myUid)) {
+        repo.pruneStaleParticipants(code: widget.code);
+      }
     });
   }
 
@@ -236,15 +241,23 @@ class _WaitingLobby extends ConsumerWidget {
                     isHost ? '정말 이 방을 삭제하시겠어요? 되돌릴 수 없습니다.' : '정말 나가시겠어요?',
                   );
                   if (!confirmed) return;
-                  if (isHost) {
-                    await ref.read(roomRepositoryProvider).deleteRoom(code: code);
-                  } else {
-                    await ref
-                        .read(roomRepositoryProvider)
-                        .removeParticipant(code: code, uid: myUid);
-                  }
-                  if (context.mounted) {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  try {
+                    if (isHost) {
+                      await ref.read(roomRepositoryProvider).deleteRoom(code: code);
+                    } else {
+                      await ref
+                          .read(roomRepositoryProvider)
+                          .removeParticipant(code: code, uid: myUid);
+                    }
+                    if (context.mounted) {
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(isHost ? '방 삭제에 실패했습니다: $e' : '나가기에 실패했습니다: $e')),
+                      );
+                    }
                   }
                 },
                 child: Text(isHost ? '방 삭제' : '나가기'),

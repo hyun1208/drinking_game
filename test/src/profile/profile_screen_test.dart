@@ -68,6 +68,70 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mockFirebaseAuth.currentUser, isNull);
+    expect(find.textContaining('되돌릴 수 없습니다'), findsNothing);
+  });
+
+  testWidgets('anonymous logout shows confirm dialog and cancel keeps session', (tester) async {
+    final anonUser = MockUser(uid: 'uid-anon', isAnonymous: true);
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: anonUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-anon').set({
+      'nickname': '술고래',
+      'googleDisplayName': null,
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('로그아웃').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('되돌릴 수 없습니다'), findsOneWidget);
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+
+    expect(mockFirebaseAuth.currentUser, isNotNull);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+  });
+
+  testWidgets('anonymous logout confirm signs out', (tester) async {
+    final anonUser = MockUser(uid: 'uid-anon', isAnonymous: true);
+    final mockFirebaseAuth = MockFirebaseAuth(mockUser: anonUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-anon').set({
+      'nickname': '술고래',
+      'googleDisplayName': null,
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('로그아웃').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '로그아웃'));
+    await tester.pumpAndSettle();
+
+    expect(mockFirebaseAuth.currentUser, isNull);
   });
 
   testWidgets('signing out pops back to the underlying route', (tester) async {
@@ -208,5 +272,52 @@ void main() {
 
     final snapshot = await firestore.collection('users').doc('uid-1').get();
     expect(snapshot.get('isDarkMode'), isFalse);
+  });
+
+  testWidgets('shows Google upgrade button only for anonymous users', (tester) async {
+    final anonUser = MockUser(uid: 'uid-anon', isAnonymous: true);
+    final anonAuth = MockFirebaseAuth(mockUser: anonUser, signedIn: true);
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('users').doc('uid-anon').set({
+      'nickname': '술고래',
+      'googleDisplayName': null,
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(anonAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Google 계정으로 저장하기'), findsOneWidget);
+
+    final googleUser = MockUser(uid: 'uid-1', displayName: 'Tester');
+    final googleAuth = MockFirebaseAuth(mockUser: googleUser, signedIn: true);
+    await firestore.collection('users').doc('uid-1').set({
+      'nickname': 'Tester',
+      'googleDisplayName': 'Tester',
+      'photoUrl': null,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(googleAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Google 계정으로 저장하기'), findsNothing);
   });
 }

@@ -17,6 +17,7 @@ class Room {
     required this.hasPassword,
     required this.customMissions,
     required this.customWords,
+    this.passwordSalt,
   });
 
   final String code;
@@ -30,6 +31,7 @@ class Room {
   final int totalRounds;
   final int pickTimeLimitSec;
   final bool hasPassword;
+  final String? passwordSalt;
   final List<String> customMissions;
   final List<String> customWords;
 
@@ -37,7 +39,8 @@ class Room {
 
   factory Room.fromMap(String code, Map<String, dynamic> map) {
     final roundSettings = map['roundSettings'] as Map<String, dynamic>;
-    final password = map['password'] as String?;
+    final legacyPassword = map['password'] as String?;
+    final hasPasswordField = map['hasPassword'] as bool?;
     return Room(
       code: code,
       hostUid: map['hostUid'] as String,
@@ -49,7 +52,9 @@ class Room {
       lastActivityAt: timestampOrNow(map['lastActivityAt']),
       totalRounds: roundSettings['totalRounds'] as int,
       pickTimeLimitSec: roundSettings['pickTimeLimitSec'] as int,
-      hasPassword: password != null && password.isNotEmpty,
+      hasPassword: hasPasswordField ??
+          (legacyPassword != null && legacyPassword.isNotEmpty),
+      passwordSalt: map['passwordSalt'] as String?,
       customMissions: (map['customMissions'] as List<dynamic>?)?.cast<String>() ?? [],
       customWords: (map['customWords'] as List<dynamic>?)?.cast<String>() ?? [],
     );

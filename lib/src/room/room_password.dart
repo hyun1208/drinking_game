@@ -25,6 +25,24 @@ class RoomPassword {
     return '$_prefix\$$saltHex\$${digest.toString()}';
   }
 
+  /// Builds the same proof string the rules compare against `passwordHash`.
+  static String proofForSaltHex(String password, String saltHex) {
+    final salt = _fromHex(saltHex);
+    if (salt == null) {
+      throw FormatException('Invalid password salt hex: $saltHex');
+    }
+    return hash(password, salt: salt);
+  }
+
+  /// Splits a `v1$salt$hash` value into public salt + stored hash.
+  static ({String saltHex, String passwordHash}) split(String hashed) {
+    final parts = hashed.split('\$');
+    if (parts.length != 3 || parts[0] != _prefix) {
+      throw FormatException('Invalid room password hash: $hashed');
+    }
+    return (saltHex: parts[1], passwordHash: hashed);
+  }
+
   static bool matches(String? stored, String? candidate) {
     if (stored == null || stored.isEmpty) {
       return candidate == null || candidate.isEmpty;

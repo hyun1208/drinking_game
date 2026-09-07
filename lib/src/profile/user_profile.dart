@@ -5,16 +5,16 @@ class UserProfile {
   const UserProfile({
     required this.uid,
     required this.nickname,
-    required this.googleDisplayName,
     required this.createdAt,
     required this.themeId,
     required this.isDarkMode,
+    this.googleDisplayName,
     this.photoUrl,
   });
 
   final String uid;
   final String nickname;
-  final String googleDisplayName;
+  final String? googleDisplayName;
   final String? photoUrl;
   final DateTime createdAt;
   final AppThemeId themeId;
@@ -24,7 +24,7 @@ class UserProfile {
     return UserProfile(
       uid: uid,
       nickname: map['nickname'] as String,
-      googleDisplayName: map['googleDisplayName'] as String,
+      googleDisplayName: map['googleDisplayName'] as String?,
       photoUrl: map['photoUrl'] as String?,
       createdAt: timestampOrNow(map['createdAt']),
       themeId: AppThemeId.values.byName(
