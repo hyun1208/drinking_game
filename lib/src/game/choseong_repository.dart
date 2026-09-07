@@ -27,13 +27,21 @@ class ChoseongRepository {
   CollectionReference<Map<String, dynamic>> _historyRef(String code) =>
       _gameRef(code).collection('history');
 
+  /// Each game/** delete costs 1 isMember() exists under rules; stay under batch limit 20 (N1).
+  /// Keep in sync with test_rules/rules.test.js `MAX_DELETES_PER_RULES_BATCH` (AUDIT-2 C-3).
+  static const _maxDeletesPerRulesBatch = 10;
+
   Future<void> _clearCollection(CollectionReference<Map<String, dynamic>> ref) async {
     final snapshot = await ref.get();
-    final batch = _firestore.batch();
-    for (final doc in snapshot.docs) {
-      batch.delete(doc.reference);
+    for (var i = 0; i < snapshot.docs.length; i += _maxDeletesPerRulesBatch) {
+      final end = i + _maxDeletesPerRulesBatch;
+      final chunk = snapshot.docs.sublist(i, end > snapshot.docs.length ? snapshot.docs.length : end);
+      final batch = _firestore.batch();
+      for (final doc in chunk) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
     }
-    await batch.commit();
   }
 
   Future<void> startGame({

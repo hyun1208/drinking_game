@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_providers.dart';
-import '../auth/login_screen.dart';
+import '../auth/nickname_entry_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_providers.dart';
 
@@ -16,11 +16,18 @@ class AuthGate extends ConsumerWidget {
     return authState.when(
       data: (user) {
         if (user == null) {
-          return const LoginScreen();
+          return const NicknameEntryScreen();
         }
+        final pendingNickname = ref.read(pendingNicknameProvider);
+        final nickname = (pendingNickname != null && pendingNickname.isNotEmpty)
+            ? pendingNickname
+            : (user.displayName?.trim().isNotEmpty == true
+                ? user.displayName!.trim()
+                : '익명');
         return _EnsureProfile(
           uid: user.uid,
-          googleDisplayName: user.displayName ?? '익명',
+          nickname: nickname,
+          googleDisplayName: user.isAnonymous ? null : (user.displayName ?? nickname),
           photoUrl: user.photoURL,
         );
       },
@@ -33,12 +40,14 @@ class AuthGate extends ConsumerWidget {
 class _EnsureProfile extends ConsumerStatefulWidget {
   const _EnsureProfile({
     required this.uid,
-    required this.googleDisplayName,
+    required this.nickname,
+    this.googleDisplayName,
     this.photoUrl,
   });
 
   final String uid;
-  final String googleDisplayName;
+  final String nickname;
+  final String? googleDisplayName;
   final String? photoUrl;
 
   @override
@@ -47,6 +56,7 @@ class _EnsureProfile extends ConsumerStatefulWidget {
 
 class _EnsureProfileState extends ConsumerState<_EnsureProfile> {
   Object? _error;
+  var _ready = false;
 
   @override
   void initState() {
@@ -56,14 +66,22 @@ class _EnsureProfileState extends ConsumerState<_EnsureProfile> {
 
   Future<void> _createProfile() async {
     if (mounted) {
-      setState(() => _error = null);
+      setState(() {
+        _error = null;
+        _ready = false;
+      });
     }
     try {
       await ref.read(profileRepositoryProvider).createProfileIfNotExists(
             uid: widget.uid,
+            nickname: widget.nickname,
             googleDisplayName: widget.googleDisplayName,
             photoUrl: widget.photoUrl,
           );
+      ref.read(pendingNicknameProvider.notifier).setNickname(null);
+      if (mounted) {
+        setState(() => _ready = true);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = error);
@@ -89,6 +107,9 @@ class _EnsureProfileState extends ConsumerState<_EnsureProfile> {
           ),
         ),
       );
+    }
+    if (!_ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return const HomeScreen();
   }

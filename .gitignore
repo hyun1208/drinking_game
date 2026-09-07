@@ -44,5 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Firebase local / emulator artifacts
+.firebase/
+test_rules/node_modules/
+test_rules/*.log
+
 # Superpowers subagent-driven-development scratch state
 /.superpowers/

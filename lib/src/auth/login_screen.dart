@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_theme.dart';
 import 'auth_providers.dart';
 
+/// Optional Google-only sign-in surface (also reachable from [NicknameEntryScreen]).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -71,7 +72,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '부어라 마셔라',
+                      'Google 계정으로 계속',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: kInk.withValues(alpha: 0.65),
                       ),
@@ -89,7 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 children: [
                                   _GoogleMark(),
                                   SizedBox(width: 12),
-                                  Text('Google로 로그인'),
+                                  Text('Google로 계속'),
                                 ],
                               ),
                             ),

@@ -1,4 +1,5 @@
 import 'package:drinking_game/src/auth/auth_providers.dart';
+import 'package:drinking_game/src/auth/nickname_entry_screen.dart';
 import 'package:drinking_game/src/profile/profile_providers.dart';
 import 'package:drinking_game/src/profile/profile_repository.dart';
 import 'package:drinking_game/src/profile/user_profile.dart';
@@ -16,7 +17,8 @@ class _ThrowingProfileRepository implements ProfileRepository {
   @override
   Future<void> createProfileIfNotExists({
     required String uid,
-    required String googleDisplayName,
+    required String nickname,
+    String? googleDisplayName,
     String? photoUrl,
   }) async {
     createAttempts++;
@@ -38,7 +40,7 @@ class _ThrowingProfileRepository implements ProfileRepository {
 }
 
 void main() {
-  testWidgets('shows LoginScreen when signed out', (tester) async {
+  testWidgets('shows NicknameEntryScreen when signed out', (tester) async {
     final mockFirebaseAuth = MockFirebaseAuth();
     final firestore = FakeFirebaseFirestore();
 
@@ -53,7 +55,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.byType(NicknameEntryScreen), findsOneWidget);
+    expect(find.text('시작하기'), findsOneWidget);
+    expect(find.text('Google로 계속'), findsOneWidget);
   });
 
   testWidgets('shows HomeScreen and creates a profile when signed in', (tester) async {
@@ -76,6 +80,31 @@ void main() {
     final snapshot = await firestore.collection('users').doc('uid-1').get();
     expect(snapshot.exists, isTrue);
     expect(snapshot.get('nickname'), 'Tester');
+  });
+
+  testWidgets('anonymous sign-in uses pending nickname for profile', (tester) async {
+    final mockFirebaseAuth = MockFirebaseAuth();
+    final firestore = FakeFirebaseFirestore();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          firebaseAuthProvider.overrideWithValue(mockFirebaseAuth),
+          firestoreProvider.overrideWithValue(firestore),
+        ],
+        child: const MaterialApp(home: AuthGate()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '술고래');
+    await tester.tap(find.text('시작하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('술고래님, 오늘 한잔'), findsOneWidget);
+    final snapshot = await firestore.collection('users').doc(mockFirebaseAuth.currentUser!.uid).get();
+    expect(snapshot.get('nickname'), '술고래');
+    expect(snapshot.get('googleDisplayName'), isNull);
   });
 
   testWidgets('shows an error with retry when profile creation fails', (tester) async {

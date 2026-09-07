@@ -12,6 +12,7 @@ void main() {
 
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
         photoUrl: 'https://example.com/photo.png',
       );
@@ -20,6 +21,20 @@ void main() {
       expect(snapshot.exists, isTrue);
       expect(snapshot.get('nickname'), 'Gildong Hong');
       expect(snapshot.get('googleDisplayName'), 'Gildong Hong');
+    });
+
+    test('createProfileIfNotExists accepts nickname without googleDisplayName', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repository = ProfileRepository(firestore: firestore);
+
+      await repository.createProfileIfNotExists(
+        uid: 'uid-anon',
+        nickname: '술고래',
+      );
+
+      final snapshot = await firestore.collection('users').doc('uid-anon').get();
+      expect(snapshot.get('nickname'), '술고래');
+      expect(snapshot.get('googleDisplayName'), isNull);
     });
 
     test('createProfileIfNotExists does not overwrite an existing profile', () async {
@@ -34,6 +49,7 @@ void main() {
 
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
       );
 
@@ -55,6 +71,7 @@ void main() {
       final repository = ProfileRepository(firestore: firestore);
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
       );
 
@@ -68,6 +85,7 @@ void main() {
       final repository = ProfileRepository(firestore: firestore);
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
       );
 
@@ -84,6 +102,7 @@ void main() {
 
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
       );
 
@@ -97,6 +116,7 @@ void main() {
       final repository = ProfileRepository(firestore: firestore);
       await repository.createProfileIfNotExists(
         uid: 'uid-1',
+        nickname: 'Gildong Hong',
         googleDisplayName: 'Gildong Hong',
       );
 

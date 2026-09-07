@@ -52,5 +52,38 @@ void main() {
       expect(called, isTrue);
       expect(credential.user?.uid, 'uid-mobile');
     });
+
+    test('signInAnonymously signs in an anonymous user', () async {
+      final mockFirebaseAuth = MockFirebaseAuth();
+      final repository = AuthRepository(firebaseAuth: mockFirebaseAuth);
+
+      final credential = await repository.signInAnonymously();
+
+      expect(credential.user?.isAnonymous, isTrue);
+      expect(repository.currentUser?.isAnonymous, isTrue);
+    });
+
+    test('linkWithGoogle throws when there is no current user', () async {
+      final repository = AuthRepository(firebaseAuth: MockFirebaseAuth());
+
+      expect(
+        () => repository.linkWithGoogle(),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('linkWithGoogle throws when the user is not anonymous', () async {
+      final mockUser = MockUser(uid: 'uid-1', displayName: 'G', isAnonymous: false);
+      final repository = AuthRepository(
+        firebaseAuth: MockFirebaseAuth(mockUser: mockUser, signedIn: true),
+        googleCredentialFactory: () async =>
+            GoogleAuthProvider.credential(idToken: 'link-id-token'),
+      );
+
+      expect(
+        () => repository.linkWithGoogle(),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }

@@ -67,13 +67,12 @@ void main() {
     expect(find.byType(JoinRoomScreen), findsOneWidget);
   });
 
-  testWidgets('shows waiting rooms and tapping one opens JoinRoomScreen with the code pre-filled',
-      (tester) async {
+  testWidgets('does not show the public waiting-rooms list', (tester) async {
     final mockUser = MockUser(uid: 'uid-host', displayName: 'Host');
     final firebaseAuth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
     final firestore = FakeFirebaseFirestore();
     await createHostProfile(firestore);
-    final code = await RoomRepository(firestore: firestore).createRoom(
+    await RoomRepository(firestore: firestore).createRoom(
       hostUid: 'uid-other-host',
       hostNickname: '다른방장',
       roomName: '금요일 파티',
@@ -82,15 +81,10 @@ void main() {
     await pumpHome(tester, firestore: firestore, firebaseAuth: firebaseAuth);
     await tester.pumpAndSettle();
 
-    expect(find.text('금요일 파티'), findsOneWidget);
-    expect(find.text('코드: $code'), findsOneWidget);
-
-    await tester.tap(find.text('금요일 파티'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(JoinRoomScreen), findsOneWidget);
-    expect(find.text('선택한 방: 금요일 파티'), findsOneWidget);
-    expect(find.text(code), findsOneWidget);
+    expect(find.text('테이블 위의 방'), findsNothing);
+    expect(find.text('금요일 파티'), findsNothing);
+    expect(find.text('방 만들기'), findsOneWidget);
+    expect(find.text('참가하기'), findsOneWidget);
   });
 
   testWidgets('shows the app name in the app bar', (tester) async {

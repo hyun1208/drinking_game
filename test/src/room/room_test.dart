@@ -55,7 +55,27 @@ void main() {
       expect(room.lastActivityAt, isNotNull);
     });
 
-    test('hasPassword is true when a non-empty password is stored', () {
+    test('hasPassword is true when hasPassword field is set', () {
+      final room = Room.fromMap('123456', {
+        'hostUid': 'uid-host',
+        'code': '123456',
+        'roomName': '금요일 파티',
+        'status': 'waiting',
+        'selectedGameType': 'cardDraw',
+        'gameSelectorUid': 'uid-host',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'lastActivityAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'expiresAt': Timestamp.fromDate(DateTime(2026, 1, 1)),
+        'roundSettings': {'totalRounds': 1, 'pickTimeLimitSec': 20},
+        'hasPassword': true,
+        'passwordSalt': 'abcd',
+      });
+
+      expect(room.hasPassword, isTrue);
+      expect(room.passwordSalt, 'abcd');
+    });
+
+    test('hasPassword falls back to legacy password field', () {
       final room = Room.fromMap('123456', {
         'hostUid': 'uid-host',
         'code': '123456',

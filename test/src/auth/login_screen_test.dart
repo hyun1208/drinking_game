@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('shows a Google sign-in button', (tester) async {
+  testWidgets('shows a Google continue button', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [firebaseAuthProvider.overrideWithValue(MockFirebaseAuth())],
@@ -14,7 +14,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Google로 로그인'), findsOneWidget);
+    expect(find.text('Google로 계속'), findsOneWidget);
   });
 
   testWidgets('shows an error message when sign-in fails', (tester) async {
@@ -25,13 +25,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Google로 로그인'));
+    await tester.tap(find.text('Google로 계속'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('로그인에 실패했습니다'), findsOneWidget);
   });
 
-  testWidgets('shows the app name and tagline', (tester) async {
+  testWidgets('shows the app name and Google continue copy', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [firebaseAuthProvider.overrideWithValue(MockFirebaseAuth())],
@@ -40,6 +40,6 @@ void main() {
     );
 
     expect(find.text('오늘 술래'), findsOneWidget);
-    expect(find.text('부어라 마셔라'), findsOneWidget);
+    expect(find.text('Google 계정으로 계속'), findsOneWidget);
   });
 }
